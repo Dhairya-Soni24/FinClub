@@ -141,6 +141,28 @@ create table if not exists public.announcements (
   created_at timestamptz not null default now()
 );
 
+-- ── 9. MARKET NEWS (RSS Synced + Admin Curated) ──────────────────────
+create table if not exists public.market_news (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  summary text not null default '',
+  url text not null unique,
+  source text not null default 'News',
+  category text not null default 'Markets'
+    check (category in ('India', 'Global', 'Markets', 'Macro', 'Startups', 'Crypto')),
+  image_url text not null default '',
+  published_at timestamptz not null default now(),
+  pinned boolean not null default false,
+  takeaway text not null default '',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists market_news_published_at_idx
+  on public.market_news (pinned desc, published_at desc);
+
+create index if not exists market_news_category_idx
+  on public.market_news (category);
+
 -- ── ROW LEVEL SECURITY ───────────────────────────────────────────────
 alter table public.profiles enable row level security;
 alter table public.members enable row level security;
@@ -150,6 +172,7 @@ alter table public.attendance enable row level security;
 alter table public.quizzes enable row level security;
 alter table public.forum enable row level security;
 alter table public.announcements enable row level security;
+alter table public.market_news enable row level security;
 
 create policy "profiles_read" on public.profiles for select to authenticated using (id = auth.uid() or public.is_admin());
 create policy "profiles_admin_update" on public.profiles for update to authenticated using (public.is_admin()) with check (public.is_admin());
@@ -176,3 +199,8 @@ create policy "forum_admin_delete" on public.forum for delete to authenticated u
 
 create policy "announcements_read" on public.announcements for select using (is_published = true or public.is_admin());
 create policy "announcements_admin_write" on public.announcements for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "market_news_read" on public.market_news;
+create policy "market_news_read" on public.market_news for select using (true);
+drop policy if exists "market_news_admin_write" on public.market_news;
+create policy "market_news_admin_write" on public.market_news for all to authenticated using (public.is_admin()) with check (public.is_admin());

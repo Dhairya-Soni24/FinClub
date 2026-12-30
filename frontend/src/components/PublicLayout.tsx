@@ -7,8 +7,18 @@ import { SITE_NAME } from "../config/adminModules";
 
 export function PublicLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { user, isAdmin, isLiveSupabase, logout } = useApp();
+  const { user, isAdmin, isLiveSupabase, announcements, marketNews, logout } = useApp();
   const { notify } = useToast();
+
+  let lastSeenNews = 0;
+  try {
+    lastSeenNews = Date.parse(localStorage.getItem("finclub_last_seen_news_at") || "") || 0;
+  } catch {
+    lastSeenNews = 0;
+  }
+  const latestAn = Date.parse(announcements[0]?.created_at || "") || 0;
+  const latestMn = Date.parse(marketNews[0]?.published_at || "") || 0;
+  const hasUnreadNews = Math.max(latestAn, latestMn) > lastSeenNews;
 
   const navLinks = [
     { to: "/", label: "Home", show: true },
@@ -53,6 +63,9 @@ export function PublicLayout() {
                 }
               >
                 {item.label}
+                {item.to === "/news" && hasUnreadNews && (
+                  <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-[#D4AF37] align-middle" />
+                )}
               </NavLink>
             ))}
 

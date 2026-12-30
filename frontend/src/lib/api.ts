@@ -5,6 +5,7 @@ import type {
   EventRecord,
   EventRegistration,
   ForumPostRecord,
+  MarketNewsRecord,
   MemberRecord,
   Profile,
   QuizRecord,
@@ -19,7 +20,8 @@ type TableName =
   | "attendance"
   | "quizzes"
   | "forum"
-  | "announcements";
+  | "announcements"
+  | "market_news";
 
 const LOCAL_PREFIX = "finclub_v2_table_";
 const SESSION_KEY = "finclub_v2_session";
@@ -343,4 +345,32 @@ export const api = {
   updateAnnouncement: (id: string, data: Partial<AnnouncementRecord>) =>
     updateRow<AnnouncementRecord>("announcements", id, data),
   deleteAnnouncement: (id: string) => deleteRow("announcements", id),
+
+  // Market News (RSS Synced + Admin Curated)
+  listMarketNews: async (limit = 60): Promise<MarketNewsRecord[]> => {
+    if (isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase
+        .from("market_news")
+        .select("*")
+        .order("pinned", { ascending: false })
+        .order("published_at", { ascending: false })
+        .limit(limit);
+      if (error) throw error;
+      return (data ?? []) as MarketNewsRecord[];
+    }
+    const rows = readLocal<MarketNewsRecord>("market_news");
+    return [...rows]
+      .sort((a, b) => {
+        if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
+        return String(b.published_at || b.created_at).localeCompare(
+          String(a.published_at || a.created_at)
+        );
+      })
+      .slice(0, limit);
+  },
+  createMarketNewsItem: (data: Omit<MarketNewsRecord, "id" | "created_at">) =>
+    insertRow<MarketNewsRecord>("market_news", data),
+  updateMarketNewsItem: (id: string, data: Partial<MarketNewsRecord>) =>
+    updateRow<MarketNewsRecord>("market_news", id, data),
+  deleteMarketNewsItem: (id: string) => deleteRow("market_news", id),
 };

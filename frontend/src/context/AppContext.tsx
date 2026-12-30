@@ -14,6 +14,7 @@ import type {
   EventRecord,
   EventRegistration,
   ForumPostRecord,
+  MarketNewsRecord,
   MemberRecord,
   Profile,
   QuizRecord,
@@ -34,6 +35,7 @@ interface AppContextValue {
   quizzes: QuizRecord[];
   posts: ForumPostRecord[];
   announcements: AnnouncementRecord[];
+  marketNews: MarketNewsRecord[];
 
   refreshAll: () => Promise<void>;
   login: (email: string, password: string) => Promise<Profile>;
@@ -74,6 +76,10 @@ interface AppContextValue {
   createAnnouncement: (data: Omit<AnnouncementRecord, "id" | "created_at">) => Promise<void>;
   updateAnnouncement: (id: string, data: Partial<AnnouncementRecord>) => Promise<void>;
   deleteAnnouncement: (id: string) => Promise<void>;
+
+  createMarketNews: (data: Omit<MarketNewsRecord, "id" | "created_at">) => Promise<void>;
+  updateMarketNews: (id: string, data: Partial<MarketNewsRecord>) => Promise<void>;
+  deleteMarketNews: (id: string) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -89,6 +95,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [quizzes, setQuizzes] = useState<QuizRecord[]>([]);
   const [posts, setPosts] = useState<ForumPostRecord[]>([]);
   const [announcements, setAnnouncements] = useState<AnnouncementRecord[]>([]);
+  const [marketNews, setMarketNews] = useState<MarketNewsRecord[]>([]);
+
+  const sortNews = (items: MarketNewsRecord[]) =>
+    [...items].sort((a, b) => {
+      if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
+      return String(b.published_at || b.created_at).localeCompare(
+        String(a.published_at || a.created_at)
+      );
+    });
 
   const safeLoad = async <T,>(fn: () => Promise<T>, fallback: T): Promise<T> => {
     try {
@@ -99,7 +114,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const refreshAll = useCallback(async () => {
-    const [profileData, mem, ev, regs, att, qz, fp, an, allProfiles] = await Promise.all([
+    const [profileData, mem, ev, regs, att, qz, fp, an, mn, allProfiles] = await Promise.all([
       safeLoad(() => getCurrentProfile(), null),
       safeLoad(() => api.listMembers(), []),
       safeLoad(() => api.listEvents(), []),
@@ -108,6 +123,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       safeLoad(() => api.listQuizzes(), []),
       safeLoad(() => api.listPosts(), []),
       safeLoad(() => api.listAnnouncements(), []),
+      safeLoad(() => api.listMarketNews(), []),
       safeLoad(() => api.listProfiles(), []),
     ]);
 
@@ -119,6 +135,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setQuizzes(qz);
     setPosts(fp);
     setAnnouncements(an);
+    setMarketNews(mn);
     setProfiles(allProfiles);
     setLoading(false);
   }, []);
@@ -148,6 +165,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     quizzes,
     posts,
     announcements,
+    marketNews,
     refreshAll,
 
     login: async (email, password) => {
@@ -263,6 +281,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     deleteAnnouncement: async (id) => {
       await api.deleteAnnouncement(id);
       setAnnouncements((prev) => prev.filter((a) => a.id !== id));
+    },
+
+    createMarketNews: async (data) => {
+      const created = await api.createMarketNewsItem(data);
+      setMarketNews((prev) => sortNews([created, ...prev]));
+    },
+    updateMarketNews: async (id, data) => {
+      const updated = await api.updateMarketNewsItem(id, data);
+      setMarketNews((prev) => sortNews(prev.map((n) => (n.id === id ? updated : n))));
+    },
+    deleteMarketNews: async (id) => {
+      await api.deleteMarketNewsItem(id);
+      setMarketNews((prev) => prev.filter((n) => n.id !== id));
     },
   };
 

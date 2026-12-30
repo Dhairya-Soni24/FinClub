@@ -123,3 +123,25 @@ export interface AnnouncementRecord {
   is_published: boolean;
   created_at: string;
 }
+
+export type MarketNewsCategory =
+  | "India"
+  | "Global"
+  | "Markets"
+  | "Macro"
+  | "Startups"
+  | "Crypto";
+
+export interface MarketNewsRecord {
+  id: string;
+  title: string;
+  summary: string;
+  url: string;
+  source: string;
+  category: MarketNewsCategory;
+  image_url: string;
+  published_at: string;
+  pinned: boolean;
+  takeaway: string;
+  created_at: string;
+}

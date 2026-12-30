@@ -1,10 +1,12 @@
 import React, { useState } from "react";
-import { Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Pencil, Pin, Plus, Search, Trash2 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { useToast } from "../../context/ToastContext";
 import { ConfirmDialog, EmptyState, FieldLabel, Modal } from "../../components/ui";
 import type {
   AnnouncementRecord,
+  MarketNewsCategory,
+  MarketNewsRecord,
   MemberRecord,
   QuizQuestion,
   QuizRecord,
@@ -210,12 +212,26 @@ export function QuizTab() {
   );
 }
 
-// ── 2. MANAGE NEWS / ANNOUNCEMENTS ───────────────────────────────────
+// ── 2. MANAGE NEWS (CLUB ANNOUNCEMENTS + MARKET NEWS) ────────────────
 export function NewsTab() {
-  const { announcements, createAnnouncement, updateAnnouncement, deleteAnnouncement } = useApp();
+  const {
+    announcements,
+    createAnnouncement,
+    updateAnnouncement,
+    deleteAnnouncement,
+    marketNews,
+    createMarketNews,
+    updateMarketNews,
+    deleteMarketNews,
+  } = useApp();
   const { notify } = useToast();
+  const [subTab, setSubTab] = useState<"club" | "market">("market");
+
   const [editing, setEditing] = useState<Partial<AnnouncementRecord> | null>(null);
   const [toDelete, setToDelete] = useState<AnnouncementRecord | null>(null);
+
+  const [editingNews, setEditingNews] = useState<Partial<MarketNewsRecord> | null>(null);
+  const [newsToDelete, setNewsToDelete] = useState<MarketNewsRecord | null>(null);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -237,25 +253,161 @@ export function NewsTab() {
     setEditing(null);
   };
 
+  const saveNews = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingNews?.title?.trim()) return;
+    if (!editingNews.id && !editingNews.url?.trim()) {
+      notify("Enter a valid article URL.", "error");
+      return;
+    }
+    try {
+      if (editingNews.id) {
+        await updateMarketNews(editingNews.id, {
+          title: editingNews.title.trim(),
+          category: (editingNews.category as MarketNewsCategory) || "Markets",
+          summary: editingNews.summary || "",
+          takeaway: editingNews.takeaway || "",
+          pinned: Boolean(editingNews.pinned),
+        });
+        notify("Market news updated.");
+      } else {
+        const cleanUrl = editingNews.url!.trim();
+        let host = "Club Pick";
+        try {
+          const parsed = new URL(cleanUrl);
+          if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+            notify("URL must start with http:// or https://", "error");
+            return;
+          }
+          host = parsed.hostname.replace(/^www\./, "");
+        } catch {
+          notify("Enter a valid article URL.", "error");
+          return;
+        }
+        await createMarketNews({
+          title: editingNews.title.trim(),
+          url: cleanUrl,
+          source: editingNews.source?.trim() || host,
+          category: (editingNews.category as MarketNewsCategory) || "Markets",
+          summary: editingNews.summary?.trim() || "",
+          takeaway: editingNews.takeaway?.trim() || "",
+          image_url: editingNews.image_url?.trim() || "",
+          published_at: new Date().toISOString(),
+          pinned: Boolean(editingNews.pinned),
+        });
+        notify("Added to Market News.");
+      }
+      setEditingNews(null);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Could not save news item.", "error");
+    }
+  };
+
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
-        <button
-          className="btn-primary"
-          onClick={() =>
-            setEditing({
-              title: "",
-              category: "General",
-              body: "",
-              date_label: new Date().toLocaleDateString("en-IN"),
-              is_published: true,
-            })
-          }
-        >
-          <Plus className="h-4 w-4" /> Post News
-        </button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex rounded-xl border border-[#25304D] bg-[#0e1424] p-1">
+          <button
+            onClick={() => setSubTab("market")}
+            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              subTab === "market" ? "bg-[#D4AF37] text-[#0B1020]" : "text-slate-300"
+            }`}
+          >
+            Market News ({marketNews.length})
+          </button>
+          <button
+            onClick={() => setSubTab("club")}
+            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              subTab === "club" ? "bg-[#D4AF37] text-[#0B1020]" : "text-slate-300"
+            }`}
+          >
+            Club Updates ({announcements.length})
+          </button>
+        </div>
+
+        {subTab === "market" ? (
+          <button
+            className="btn-primary"
+            onClick={() =>
+              setEditingNews({
+                title: "",
+                url: "",
+                source: "",
+                category: "Markets",
+                summary: "",
+                takeaway: "",
+                pinned: false,
+              })
+            }
+          >
+            <Plus className="h-4 w-4" /> Add Market Link
+          </button>
+        ) : (
+          <button
+            className="btn-primary"
+            onClick={() =>
+              setEditing({
+                title: "",
+                category: "General",
+                body: "",
+                date_label: new Date().toLocaleDateString("en-IN"),
+                is_published: true,
+              })
+            }
+          >
+            <Plus className="h-4 w-4" /> Post Announcement
+          </button>
+        )}
       </div>
-      {announcements.length === 0 ? (
+
+      {subTab === "market" ? (
+        marketNews.length === 0 ? (
+          <EmptyState
+            title="No market news yet"
+            description="Headlines sync via GitHub Actions RSS fetcher, or add curated links here."
+          />
+        ) : (
+          <div className="space-y-3">
+            {marketNews.map((n) => (
+              <div key={n.id} className="card-panel flex flex-wrap items-center justify-between gap-4">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {n.pinned && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#D4AF37]/20 px-2 py-0.5 text-[10px] font-semibold text-[#F2D57E]">
+                        <Pin className="h-2.5 w-2.5" /> Pinned
+                      </span>
+                    )}
+                    <span className="truncate font-semibold text-white">{n.title}</span>
+                    <span className="rounded-full bg-[#D4AF37]/15 px-2 py-0.5 text-[10px] font-medium text-[#F2D57E]">
+                      {n.category}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 truncate text-xs text-slate-400">
+                    {n.source} · {n.url}
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    className="btn-secondary py-1.5 text-xs"
+                    onClick={async () => {
+                      await updateMarketNews(n.id, { pinned: !n.pinned });
+                      notify(n.pinned ? "Unpinned." : "Pinned to top!");
+                    }}
+                  >
+                    <Pin className="h-3.5 w-3.5" /> {n.pinned ? "Unpin" : "Pin"}
+                  </button>
+                  <button className="btn-secondary py-1.5 text-xs" onClick={() => setEditingNews(n)}>
+                    <Pencil className="h-3.5 w-3.5" /> Edit
+                  </button>
+                  <button className="btn-danger py-1.5 text-xs" onClick={() => setNewsToDelete(n)}>
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      ) : announcements.length === 0 ? (
         <EmptyState title="No announcements yet" description="Post club updates and deadlines here." />
       ) : (
         <div className="space-y-3">
@@ -283,7 +435,8 @@ export function NewsTab() {
         </div>
       )}
 
-      <Modal open={Boolean(editing)} title={editing?.id ? "Edit News" : "Post News"} onClose={() => setEditing(null)}>
+      {/* Club Announcement Modal */}
+      <Modal open={Boolean(editing)} title={editing?.id ? "Edit Announcement" : "Post Announcement"} onClose={() => setEditing(null)}>
         {editing && (
           <form onSubmit={save} className="space-y-3">
             <div>
@@ -319,7 +472,105 @@ export function NewsTab() {
               />
               Published (visible on News page)
             </label>
-            <button type="submit" className="btn-primary w-full">Save News</button>
+            <button type="submit" className="btn-primary w-full">Save Announcement</button>
+          </form>
+        )}
+      </Modal>
+
+      {/* Market News Modal */}
+      <Modal
+        open={Boolean(editingNews)}
+        title={editingNews?.id ? "Edit Market News" : "Add Market News Link"}
+        onClose={() => setEditingNews(null)}
+      >
+        {editingNews && (
+          <form onSubmit={saveNews} className="space-y-3">
+            <div>
+              <FieldLabel required>Headline</FieldLabel>
+              <input
+                className="input-base"
+                required
+                value={editingNews.title || ""}
+                onChange={(e) => setEditingNews({ ...editingNews, title: e.target.value })}
+              />
+            </div>
+            {!editingNews.id && (
+              <div>
+                <FieldLabel required>Article URL</FieldLabel>
+                <input
+                  type="url"
+                  className="input-base"
+                  required
+                  placeholder="https://…"
+                  value={editingNews.url || ""}
+                  onChange={(e) => setEditingNews({ ...editingNews, url: e.target.value })}
+                />
+              </div>
+            )}
+            <div className="grid gap-3 sm:grid-cols-2">
+              {!editingNews.id && (
+                <div>
+                  <FieldLabel>Source</FieldLabel>
+                  <input
+                    className="input-base"
+                    placeholder="LiveMint, Reuters…"
+                    value={editingNews.source || ""}
+                    onChange={(e) => setEditingNews({ ...editingNews, source: e.target.value })}
+                  />
+                </div>
+              )}
+              <div>
+                <FieldLabel>Category</FieldLabel>
+                <select
+                  className="input-base"
+                  value={editingNews.category || "Markets"}
+                  onChange={(e) =>
+                    setEditingNews({
+                      ...editingNews,
+                      category: e.target.value as MarketNewsCategory,
+                    })
+                  }
+                >
+                  <option>India</option>
+                  <option>Global</option>
+                  <option>Markets</option>
+                  <option>Macro</option>
+                  <option>Startups</option>
+                  <option>Crypto</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <FieldLabel>Short Summary</FieldLabel>
+              <textarea
+                rows={2}
+                className="input-base"
+                value={editingNews.summary || ""}
+                onChange={(e) => setEditingNews({ ...editingNews, summary: e.target.value })}
+              />
+            </div>
+            <div>
+              <FieldLabel>Club Takeaway (optional)</FieldLabel>
+              <textarea
+                rows={2}
+                className="input-base"
+                placeholder="Why this matters for members…"
+                value={editingNews.takeaway || ""}
+                onChange={(e) => setEditingNews({ ...editingNews, takeaway: e.target.value })}
+              />
+            </div>
+            <label className="flex items-center gap-2 text-xs text-slate-300">
+              <input
+                type="checkbox"
+                checked={Boolean(editingNews.pinned)}
+                onChange={(e) => setEditingNews({ ...editingNews, pinned: e.target.checked })}
+                className="accent-[#D4AF37]"
+              />
+              Pin to top of Market News
+            </label>
+            <button type="submit" className="btn-primary w-full">
+              {editingNews.id ? "Save Changes" : "Add to Market News"}
+            </button>
           </form>
         )}
       </Modal>
@@ -332,6 +583,17 @@ export function NewsTab() {
           if (toDelete) await deleteAnnouncement(toDelete.id);
           setToDelete(null);
           notify("Deleted.");
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(newsToDelete)}
+        message={`Remove news item "${newsToDelete?.title}"?`}
+        onCancel={() => setNewsToDelete(null)}
+        onConfirm={async () => {
+          if (newsToDelete) await deleteMarketNews(newsToDelete.id);
+          setNewsToDelete(null);
+          notify("Removed.");
         }}
       />
     </div>
