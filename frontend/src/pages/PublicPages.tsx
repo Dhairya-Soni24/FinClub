@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+﻿import React, { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Brain,
@@ -17,7 +17,7 @@ import {
 import { useApp } from "../context/AppContext";
 import { useToast } from "../context/ToastContext";
 import { EmptyState } from "../components/ui";
-import { AttendanceTab, MembersTab } from "./admin/ContentTabs";
+import { MembersTab } from "./admin/ContentTabs";
 import type {
   MarketNewsCategory,
   QuizRecord,
@@ -73,7 +73,7 @@ function timeAgo(iso?: string): string {
   return new Date(t).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 }
 
-// ── HOME PAGE (Matches Original Finance Club Portal) ────────────────
+// â”€â”€ HOME PAGE (Matches Original Finance Club Portal) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export function HomePage() {
   const { members, events, posts, announcements, marketNews } = useApp();
   const pubAnnouncements = announcements.filter((a) => a.is_published);
@@ -94,7 +94,7 @@ export function HomePage() {
               Member Portal
             </div>
             <h1 className="mt-1 font-display text-3xl font-bold text-[#F2D57E]">
-              Welcome back 👋
+              Welcome back ðŸ‘‹
             </h1>
             <p className="mt-1 text-sm text-slate-400">
               Your hub for events, discussions, quizzes, and everything finance.
@@ -125,7 +125,7 @@ export function HomePage() {
             Latest Announcements
           </div>
           <Link to="/news?tab=club" className="text-xs text-[#F2D57E] hover:underline">
-            View all →
+            View all â†’
           </Link>
         </div>
         {pubAnnouncements.length === 0 ? (
@@ -168,12 +168,12 @@ export function HomePage() {
             Top Market News
           </div>
           <Link to="/news?tab=market" className="text-xs text-[#F2D57E] hover:underline">
-            Explore feed →
+            Explore feed â†’
           </Link>
         </div>
         {marketNews.length === 0 ? (
           <div className="card-panel text-xs text-slate-400">
-            No market headlines yet. Sync RSS feeds or curate links in Admin Panel → Manage News.
+            No market headlines yet. Sync RSS feeds or curate links in Admin Panel â†’ Manage News.
           </div>
         ) : (
           <div className="space-y-3">
@@ -190,7 +190,7 @@ export function HomePage() {
                   <div className="line-clamp-1 font-semibold text-white">{n.title}</div>
                   <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
                     <span className="font-medium text-slate-300">{n.source}</span>
-                    <span>· {timeAgo(n.published_at)}</span>
+                    <span>Â· {timeAgo(n.published_at)}</span>
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
                         NEWS_CAT_STYLE[n.category] || "bg-[#D4AF37]/15 text-[#F2D57E]"
@@ -209,7 +209,7 @@ export function HomePage() {
   );
 }
 
-// ── MEMBERS PAGE (Admin Only) ────────────────────────────────────────
+// â”€â”€ MEMBERS PAGE (Admin Only) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export function MembersPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -222,23 +222,10 @@ export function MembersPage() {
   );
 }
 
-// ── ATTENDANCE PAGE (Admin Only) ─────────────────────────────────────
-export function AttendancePage() {
-  return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold text-white">Attendance</h1>
-        <p className="text-sm text-slate-400">Mark event attendance and review history.</p>
-      </div>
-      <AttendanceTab />
-    </div>
-  );
-}
-
 // ── EVENTS PAGE (Dedicated modular component) ────────────────────────
 export { EventsPage } from "./EventsPage";
 
-// ── QUIZ PAGE ────────────────────────────────────────────────────────
+// â”€â”€ QUIZ PAGE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export function QuizPage() {
   const { quizzes } = useApp();
   const visible = quizzes.filter((q) => q.is_published);
@@ -282,7 +269,7 @@ export function QuizPage() {
               <p className="text-sm text-slate-300">
                 {score >= playing.questions.length * 0.7
                   ? "Excellent work!"
-                  : "Good try — keep learning!"}
+                  : "Good try â€” keep learning!"}
               </p>
               <button className="btn-primary" onClick={() => setPlaying(null)}>
                 Back to Quizzes
@@ -330,7 +317,7 @@ export function QuizPage() {
                   })}
               </div>
               <button className="text-xs text-slate-400 hover:text-white" onClick={() => setPlaying(null)}>
-                ← Exit Quiz
+                â† Exit Quiz
               </button>
             </>
           )}
@@ -348,7 +335,7 @@ export function QuizPage() {
       {visible.length === 0 ? (
         <EmptyState
           title="No quizzes yet"
-          description="Admins can create quizzes from Admin Panel → Manage Quizzes."
+          description="Admins can create quizzes from Admin Panel â†’ Manage Quizzes."
         />
       ) : (
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -373,7 +360,7 @@ export function QuizPage() {
   );
 }
 
-// ── FORUM PAGE ───────────────────────────────────────────────────────
+// â”€â”€ FORUM PAGE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export function ForumPage() {
   const { posts, user, isAdmin, createPost, likePost, deletePost } = useApp();
   const { notify } = useToast();
@@ -429,7 +416,7 @@ export function ForumPage() {
           rows={3}
           required
           className="input-base"
-          placeholder="Start a discussion…"
+          placeholder="Start a discussionâ€¦"
           value={body}
           onChange={(e) => setBody(e.target.value)}
         />
@@ -454,7 +441,7 @@ export function ForumPage() {
                   <div>
                     <div className="text-sm font-semibold text-white">{p.author}</div>
                     <div className="text-[11px] text-slate-400">
-                      {p.date_label} · <span className="text-[#F2D57E]">{p.tag}</span>
+                      {p.date_label} Â· <span className="text-[#F2D57E]">{p.tag}</span>
                     </div>
                   </div>
                 </div>
@@ -485,7 +472,7 @@ export function ForumPage() {
   );
 }
 
-// ── NEWS PAGE (Market News + Club Updates) ───────────────────────────
+// â”€â”€ NEWS PAGE (Market News + Club Updates) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export function NewsPage() {
   const {
     announcements,
@@ -541,7 +528,7 @@ export function NewsPage() {
     navigate("/forum", {
       state: {
         prefillTag: tagMap[cat] || "Markets",
-        prefillBody: `📰 ${title}\n${url}\n\nWhat do you think? `,
+        prefillBody: `ðŸ“° ${title}\n${url}\n\nWhat do you think? `,
       },
     });
   };
@@ -600,7 +587,7 @@ export function NewsPage() {
                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                 <input
                   className="input-base pl-9"
-                  placeholder="Search headlines, sources, or takeaways…"
+                  placeholder="Search headlines, sources, or takeawaysâ€¦"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
@@ -637,7 +624,7 @@ export function NewsPage() {
               description={
                 marketNews.length
                   ? "Try clearing your search or choosing another category."
-                  : "Headlines sync automatically from finance RSS feeds, or admins can add links in Admin Panel → Manage News."
+                  : "Headlines sync automatically from finance RSS feeds, or admins can add links in Admin Panel â†’ Manage News."
               }
             />
           ) : (
@@ -671,7 +658,7 @@ export function NewsPage() {
                           </span>
                         )}
                         <span className="font-semibold text-slate-200">{n.source}</span>
-                        <span>· {timeAgo(n.published_at)}</span>
+                        <span>Â· {timeAgo(n.published_at)}</span>
                         <span
                           className={`rounded-full px-2 py-0.5 font-medium ${
                             NEWS_CAT_STYLE[n.category] || "bg-[#D4AF37]/15 text-[#F2D57E]"
@@ -777,7 +764,7 @@ export function NewsPage() {
           {visibleAnnouncements.length === 0 ? (
             <EmptyState
               title="No announcements yet"
-              description="Admins can publish updates from Admin Panel → Manage News."
+              description="Admins can publish updates from Admin Panel â†’ Manage News."
             />
           ) : (
             <div className="space-y-3">

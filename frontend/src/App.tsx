@@ -5,7 +5,6 @@ import { AppProvider, useApp } from "./context/AppContext";
 import { ToastProvider } from "./context/ToastContext";
 import { PublicLayout } from "./components/PublicLayout";
 import {
-  AttendancePage,
   EventsPage,
   ForumPage,
   HomePage,
@@ -13,6 +12,7 @@ import {
   NewsPage,
   QuizPage,
 } from "./pages/PublicPages";
+import { AttendancePage } from "./pages/AttendancePage";
 import { SignInPage } from "./pages/SignInPage";
 import { AdminLayout } from "./pages/admin/AdminLayout";
 

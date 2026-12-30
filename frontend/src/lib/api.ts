@@ -26,6 +26,219 @@ type TableName =
 
 const LOCAL_PREFIX = "finclub_v2_table_";
 const SESSION_KEY = "finclub_v2_session";
+const DEMO_SEED_KEY = "finclub_v2_demo_seeded_v1";
+
+function offsetDate(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d.toISOString().split("T")[0];
+}
+
+function seedLocalDemoData() {
+  if (isSupabaseConfigured) return;
+  try {
+    if (localStorage.getItem(DEMO_SEED_KEY) === "1") return;
+
+    const now = Date.now();
+    const hasMembers = readLocal<MemberRecord>("members").length > 0;
+    const hasEvents = readLocal<EventRecord>("events").length > 0;
+    const hasAttendance = readLocal<AttendanceRecord>("attendance").length > 0;
+
+    if (!hasMembers) {
+      const demoMembers: MemberRecord[] = [
+        { id: "demo_m_admin", name: "Admin", year: "4th Year", role: "President", email: "admin@finclub.local", created_at: new Date(now - 600000).toISOString() },
+        { id: "demo_m_user", name: "Member", year: "2nd Year", role: "Member", email: "user@finclub.local", created_at: new Date(now - 500000).toISOString() },
+        { id: "demo_m_1", name: "Aarav Mehta", year: "3rd Year", role: "Treasurer", email: "aarav.mehta@finclub.local", created_at: new Date(now - 400000).toISOString() },
+        { id: "demo_m_2", name: "Priya Nair", year: "2nd Year", role: "Core Member", email: "priya.nair@finclub.local", created_at: new Date(now - 300000).toISOString() },
+        { id: "demo_m_3", name: "Rohan Verma", year: "3rd Year", role: "Secretary", email: "rohan.verma@finclub.local", created_at: new Date(now - 200000).toISOString() },
+        { id: "demo_m_4", name: "Ananya Iyer", year: "1st Year", role: "Member", email: "ananya.iyer@finclub.local", created_at: new Date(now - 100000).toISOString() },
+      ];
+      writeLocal("members", demoMembers);
+    }
+
+    if (!hasEvents) {
+      const demoEvents: EventRecord[] = [
+        {
+          id: "demo_ev_live",
+          title: "Mock Stock Trading Challenge",
+          short_description: "Live simulated market round with ₹10L virtual capital and real-time leaderboards.",
+          long_description: "Compete in teams of two to build the highest risk-adjusted portfolio over a high-energy simulated trading session.",
+          type: "Competition",
+          status: "Live",
+          event_date: offsetDate(0),
+          event_time: "10:00 AM",
+          location: "Main Auditorium",
+          max_capacity: 120,
+          tags: ["Markets", "Trading", "Competition"],
+          banner_url: "",
+          gallery_urls: [],
+          form_fields: [
+            { id: "f_name", type: "short_text", label: "Full Name", required: true, placeholder: "Your full name" },
+            { id: "f_email", type: "email", label: "Email Address", required: true, placeholder: "you@college.edu" },
+            { id: "f_team", type: "short_text", label: "Team Name", required: true, placeholder: "e.g. Bull Run Duo" },
+          ],
+          is_published: true,
+          created_at: new Date(now - 100000).toISOString(),
+        },
+        {
+          id: "demo_ev_dcf",
+          title: "Equity Valuation & DCF Workshop",
+          short_description: "Hands-on financial modeling workshop covering DCF, comps, and annual report analysis.",
+          long_description: "Bring your laptop and build a live three-statement valuation model from scratch with guidance from senior equity research leads.",
+          type: "Workshop",
+          status: "Upcoming",
+          event_date: offsetDate(7),
+          event_time: "4:00 PM",
+          location: "Seminar Hall B",
+          max_capacity: 80,
+          tags: ["Valuation", "DCF", "Excel"],
+          banner_url: "",
+          gallery_urls: [],
+          form_fields: [
+            { id: "f_name", type: "short_text", label: "Full Name", required: true },
+            { id: "f_email", type: "email", label: "Email Address", required: true },
+            { id: "f_exp", type: "dropdown", label: "Excel Comfort Level", required: false, options: ["Beginner", "Intermediate", "Advanced"] },
+          ],
+          is_published: true,
+          created_at: new Date(now - 200000).toISOString(),
+        },
+        {
+          id: "demo_ev_mixer",
+          title: "FinClub Alumni Networking Mixer",
+          short_description: "Connect with alumni working in investment banking, consulting, and venture capital.",
+          long_description: "An informal evening of roundtable chats, career stories, and Q&A with recent FinClub graduates.",
+          type: "Social",
+          status: "Upcoming",
+          event_date: offsetDate(18),
+          event_time: "6:00 PM",
+          location: "Campus Courtyard",
+          max_capacity: 100,
+          tags: ["Networking", "Alumni", "Careers"],
+          banner_url: "",
+          gallery_urls: [],
+          form_fields: [],
+          is_published: true,
+          created_at: new Date(now - 300000).toISOString(),
+        },
+        {
+          id: "demo_ev_budget",
+          title: "Union Budget 2026 Deep Dive",
+          short_description: "Interactive breakdown of tax reforms, capex allocation, and key sector winners.",
+          long_description: "A structured session walking through fiscal deficit targets, infrastructure spending, and personal finance impacts.",
+          type: "Seminar",
+          status: "Past",
+          event_date: offsetDate(-12),
+          event_time: "5:00 PM",
+          location: "Room 204",
+          max_capacity: 90,
+          tags: ["Macro", "Policy", "India"],
+          banner_url: "",
+          gallery_urls: [],
+          form_fields: [],
+          is_published: true,
+          created_at: new Date(now - 400000).toISOString(),
+        },
+        {
+          id: "demo_ev_guest",
+          title: "Wall Street Careers Fireside Chat",
+          short_description: "Inside look at breaking into equity research, IB, and asset management roles.",
+          long_description: "Guest lecture covering resume positioning, technical prep, and internship timelines for finance students.",
+          type: "Guest Lecture",
+          status: "Past",
+          event_date: offsetDate(-24),
+          event_time: "3:30 PM",
+          location: "Main Auditorium",
+          max_capacity: 150,
+          tags: ["Careers", "IB", "Guest Talk"],
+          banner_url: "",
+          gallery_urls: [],
+          form_fields: [],
+          is_published: true,
+          created_at: new Date(now - 500000).toISOString(),
+        },
+        {
+          id: "demo_ev_options",
+          title: "Options & Derivatives Bootcamp",
+          short_description: "Core concepts of calls, puts, payoffs, Greeks, and hedging strategies.",
+          long_description: "Practical walkthrough of real option chains and payoff diagrams for beginners and intermediate traders.",
+          type: "Workshop",
+          status: "Past",
+          event_date: offsetDate(-38),
+          event_time: "2:00 PM",
+          location: "Finance Lab 102",
+          max_capacity: 60,
+          tags: ["Derivatives", "Options", "Risk"],
+          banner_url: "",
+          gallery_urls: [],
+          form_fields: [],
+          is_published: true,
+          created_at: new Date(now - 600000).toISOString(),
+        },
+        {
+          id: "demo_ev_panel",
+          title: "Macroeconomic Outlook Panel",
+          short_description: "Debate on global inflation, interest rate cycles, and emerging market flows.",
+          long_description: "Faculty and student analysts discuss central bank trajectories and portfolio positioning for the coming year.",
+          type: "Panel Discussion",
+          status: "Past",
+          event_date: offsetDate(-52),
+          event_time: "4:30 PM",
+          location: "Conference Room A",
+          max_capacity: 75,
+          tags: ["Macro", "Rates", "Panel"],
+          banner_url: "",
+          gallery_urls: [],
+          form_fields: [],
+          is_published: true,
+          created_at: new Date(now - 700000).toISOString(),
+        },
+      ];
+      writeLocal("events", demoEvents);
+    }
+
+    if (!hasAttendance && !hasMembers) {
+      const demoAttendance: AttendanceRecord[] = [
+        {
+          id: `demo_ev_budget_${offsetDate(-12)}`,
+          event_id: "demo_ev_budget",
+          event_title: "Union Budget 2026 Deep Dive",
+          date: offsetDate(-12),
+          present_ids: ["demo_m_admin", "demo_m_user", "demo_m_1", "demo_m_2", "demo_m_3"],
+          updated_at: new Date(now - 400000).toISOString(),
+        },
+        {
+          id: `demo_ev_guest_${offsetDate(-24)}`,
+          event_id: "demo_ev_guest",
+          event_title: "Wall Street Careers Fireside Chat",
+          date: offsetDate(-24),
+          present_ids: ["demo_m_admin", "demo_m_user", "demo_m_1", "demo_m_4"],
+          updated_at: new Date(now - 500000).toISOString(),
+        },
+        {
+          id: `demo_ev_options_${offsetDate(-38)}`,
+          event_id: "demo_ev_options",
+          event_title: "Options & Derivatives Bootcamp",
+          date: offsetDate(-38),
+          present_ids: ["demo_m_user", "demo_m_2", "demo_m_3"],
+          updated_at: new Date(now - 600000).toISOString(),
+        },
+        {
+          id: `demo_ev_panel_${offsetDate(-52)}`,
+          event_id: "demo_ev_panel",
+          event_title: "Macroeconomic Outlook Panel",
+          date: offsetDate(-52),
+          present_ids: ["demo_m_admin", "demo_m_user", "demo_m_1", "demo_m_2", "demo_m_4"],
+          updated_at: new Date(now - 700000).toISOString(),
+        },
+      ];
+      writeLocal("attendance", demoAttendance);
+    }
+
+    localStorage.setItem(DEMO_SEED_KEY, "1");
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function uid(): string {
   return crypto.randomUUID
@@ -63,6 +276,7 @@ async function listTable<T>(
     if (error) throw error;
     return (data ?? []) as T[];
   }
+  seedLocalDemoData();
   const rows = readLocal<T>(table);
   return [...rows].sort((a, b) => {
     const av = String((a as Record<string, unknown>)[orderBy] ?? "");
@@ -84,6 +298,7 @@ async function insertRow<T extends { id?: string; created_at?: string }>(
     if (error) throw error;
     return data as T;
   }
+  seedLocalDemoData();
   const rows = readLocal<T>(table);
   const created = {
     ...payload,
@@ -110,6 +325,7 @@ async function updateRow<T extends { id: string }>(
     if (error) throw error;
     return data as T;
   }
+  seedLocalDemoData();
   const rows = readLocal<T>(table);
   const idx = rows.findIndex((r) => r.id === id);
   if (idx === -1) throw new Error("Record not found.");
