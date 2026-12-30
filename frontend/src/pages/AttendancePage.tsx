@@ -22,6 +22,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
+import { AnimatedBackground } from "../components/AnimatedBackground";
 import { AttendanceTab } from "./admin/ContentTabs";
 import {
   formatAttendanceDate,
@@ -350,12 +351,9 @@ export function AttendancePage() {
   }, [entries, searchQuery, statusFilter]);
 
   return (
-    <div className="relative mx-auto max-w-5xl space-y-4 pb-8 animate-fade-up">
-      {/* Subtle ambient top lighting */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[360px] bg-[radial-gradient(ellipse_55%_45%_at_50%_-10%,rgba(200,168,92,0.08),transparent_70%)]"
-      />
+    <>
+      <AnimatedBackground />
+      <div className="relative z-10 mx-auto max-w-5xl space-y-4 pb-8 animate-fade-up">
 
       {/* Refined Compact SaaS Header */}
       <header className="flex flex-col gap-3 border-b border-white/[0.07] pb-3.5 sm:flex-row sm:items-end sm:justify-between sm:pb-4">
@@ -842,6 +840,7 @@ export function AttendancePage() {
           </section>
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 }
