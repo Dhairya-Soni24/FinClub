@@ -1,8 +1,11 @@
 import { supabase, isSupabaseConfigured, generateQrDataUrl } from "./supabase";
 import type {
   AnnouncementRecord,
+  AttendanceRecord,
   EventRecord,
   EventRegistration,
+  ForumPostRecord,
+  MemberRecord,
   Profile,
   QuizRecord,
   UserRole,
@@ -10,9 +13,12 @@ import type {
 
 type TableName =
   | "profiles"
+  | "members"
   | "events"
   | "event_registrations"
+  | "attendance"
   | "quizzes"
+  | "forum"
   | "announcements";
 
 const LOCAL_PREFIX = "finclub_v2_table_";
@@ -41,7 +47,7 @@ function writeLocal<T>(table: TableName, rows: T[]) {
   }
 }
 
-async function listTable<T extends { created_at?: string }>(
+async function listTable<T>(
   table: TableName,
   orderBy = "created_at",
   ascending = false
@@ -236,6 +242,12 @@ export const api = {
   updateProfileRole: (id: string, role: UserRole) =>
     updateRow<Profile>("profiles", id, { role }),
 
+  // Members
+  listMembers: () => listTable<MemberRecord>("members", "created_at", true),
+  createMember: (data: Omit<MemberRecord, "id" | "created_at">) =>
+    insertRow<MemberRecord>("members", data),
+  deleteMember: (id: string) => deleteRow("members", id),
+
   // Events
   listEvents: () => listTable<EventRecord>("events", "created_at", false),
   createEvent: (data: Omit<EventRecord, "id" | "created_at">) =>
@@ -274,6 +286,40 @@ export const api = {
       checked_in_at: current === "attended" ? null : new Date().toISOString(),
     }),
 
+  // Attendance
+  listAttendance: () => listTable<AttendanceRecord>("attendance", "date", false),
+  saveAttendance: async (
+    eventId: string,
+    eventTitle: string,
+    date: string,
+    presentIds: string[]
+  ): Promise<AttendanceRecord> => {
+    const id = `${eventId}_${date}`;
+    const payload = {
+      id,
+      event_id: eventId,
+      event_title: eventTitle,
+      date,
+      present_ids: presentIds,
+      updated_at: new Date().toISOString(),
+    };
+    if (isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase
+        .from("attendance")
+        .upsert(payload, { onConflict: "id" })
+        .select()
+        .single();
+      if (error) throw error;
+      return data as AttendanceRecord;
+    }
+    const rows = readLocal<AttendanceRecord>("attendance");
+    const idx = rows.findIndex((r) => r.id === id);
+    if (idx >= 0) rows[idx] = payload;
+    else rows.unshift(payload);
+    writeLocal("attendance", rows);
+    return payload;
+  },
+
   // Quizzes
   listQuizzes: () => listTable<QuizRecord>("quizzes", "created_at", false),
   createQuiz: (data: Omit<QuizRecord, "id" | "created_at">) =>
@@ -281,6 +327,14 @@ export const api = {
   updateQuiz: (id: string, data: Partial<QuizRecord>) =>
     updateRow<QuizRecord>("quizzes", id, data),
   deleteQuiz: (id: string) => deleteRow("quizzes", id),
+
+  // Forum
+  listPosts: () => listTable<ForumPostRecord>("forum", "created_at", false),
+  createPost: (data: Omit<ForumPostRecord, "id" | "created_at" | "likes">) =>
+    insertRow<ForumPostRecord>("forum", { ...data, likes: 0 }),
+  likePost: (id: string, currentLikes: number) =>
+    updateRow<ForumPostRecord>("forum", id, { likes: currentLikes + 1 }),
+  deletePost: (id: string) => deleteRow("forum", id),
 
   // News / Announcements
   listAnnouncements: () => listTable<AnnouncementRecord>("announcements", "created_at", false),

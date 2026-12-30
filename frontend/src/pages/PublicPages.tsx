@@ -1,119 +1,127 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  ArrowRight,
   Brain,
   Calendar,
+  Heart,
   MapPin,
   Megaphone,
+  MessageSquare,
   Play,
   Ticket,
+  Trash2,
   Trophy,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { useToast } from "../context/ToastContext";
 import { EmptyState, Modal } from "../components/ui";
 import { DynamicFormRenderer } from "../components/DynamicFormRenderer";
-import { SITE_NAME, SITE_TAGLINE } from "../config/adminModules";
+import { AttendanceTab, MembersTab } from "./admin/ContentTabs";
 import type { EventRecord, EventRegistration, QuizRecord } from "../types/cms";
 
+// ── HOME PAGE (Matches Original Finance Club Portal) ────────────────
 export function HomePage() {
-  const { events, quizzes, announcements, isAdmin } = useApp();
-  const pubEvents = events.filter((e) => e.is_published);
-  const pubQuizzes = quizzes.filter((q) => q.is_published);
-  const pubNews = announcements.filter((a) => a.is_published);
+  const { members, events, posts, announcements } = useApp();
+  const pubAnnouncements = announcements.filter((a) => a.is_published);
 
   return (
-    <div className="space-y-10">
-      <section className="rounded-3xl border border-[#25304D] bg-gradient-to-br from-[#161f38] via-[#10172b] to-[#0B1020] p-8 sm:p-10">
-        <div className="max-w-2xl space-y-4">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3 py-1 text-xs font-medium text-[#F2D57E]">
-            {SITE_TAGLINE}
-          </span>
-          <h1 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            Welcome to {SITE_NAME}
-          </h1>
-          <p className="text-sm leading-relaxed text-slate-300">
-            Explore upcoming events, play interactive finance quizzes, and stay updated with the
-            latest club news.
-          </p>
-          <div className="flex flex-wrap gap-3 pt-1">
-            <Link to="/events" className="btn-primary">
-              Explore Events <ArrowRight className="h-4 w-4" />
-            </Link>
-            <Link to="/quiz" className="btn-secondary">
-              Play Quizzes
-            </Link>
-            {isAdmin && (
-              <Link to="/admin" className="btn-secondary">
-                Open Admin Panel
+    <div className="mx-auto max-w-4xl space-y-8">
+      {/* Hero Card matching original portal */}
+      <section className="relative overflow-hidden rounded-3xl border border-[#25304D] bg-gradient-to-br from-[#161e31] via-[#121829] to-[#0f1524] p-7 sm:p-9 shadow-xl">
+        <div className="pointer-events-none absolute -right-20 -top-20 h-60 w-60 rounded-full bg-[#D4AF37]/10 blur-3xl" />
+        <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center">
+          <img
+            src="/logo.png"
+            alt="Finance Club"
+            className="h-20 w-auto shrink-0 rounded-lg bg-white px-3 py-2 object-contain"
+          />
+          <div>
+            <div className="text-[11px] font-semibold uppercase tracking-widest text-[#D4AF37]">
+              Member Portal
+            </div>
+            <h1 className="mt-1 font-display text-3xl font-bold text-[#F2D57E]">
+              Welcome back 👋
+            </h1>
+            <p className="mt-1 text-sm text-slate-400">
+              Your hub for events, discussions, quizzes, and everything finance.
+            </p>
+          </div>
+        </div>
+
+        <div className="relative mt-7 grid grid-cols-3 gap-4">
+          <div className="rounded-2xl border border-[#25304D] bg-[#0e1424]/80 py-5 text-center">
+            <div className="font-display text-2xl font-bold text-[#F2D57E]">{members.length}</div>
+            <div className="mt-1 text-xs text-slate-400">Members</div>
+          </div>
+          <div className="rounded-2xl border border-[#25304D] bg-[#0e1424]/80 py-5 text-center">
+            <div className="font-display text-2xl font-bold text-[#F2D57E]">{events.length}</div>
+            <div className="mt-1 text-xs text-slate-400">Events</div>
+          </div>
+          <div className="rounded-2xl border border-[#25304D] bg-[#0e1424]/80 py-5 text-center">
+            <div className="font-display text-2xl font-bold text-[#F2D57E]">{posts.length}</div>
+            <div className="mt-1 text-xs text-slate-400">Discussions</div>
+          </div>
+        </div>
+      </section>
+
+      {/* Latest Announcements matching original portal */}
+      <section className="space-y-3">
+        <div className="text-xs font-semibold uppercase tracking-widest text-slate-400">
+          Latest Announcements
+        </div>
+        {pubAnnouncements.length === 0 ? (
+          <div className="card-panel text-xs text-slate-400">No announcements yet.</div>
+        ) : (
+          <div className="space-y-3">
+            {pubAnnouncements.slice(0, 4).map((a) => (
+              <Link
+                key={a.id}
+                to="/news"
+                className="card-panel flex items-center gap-4 transition hover:border-[#D4AF37]/50"
+              >
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-300">
+                  <Megaphone className="h-5 w-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="font-semibold text-white">{a.title}</div>
+                  <div className="truncate text-xs text-slate-400">{a.body}</div>
+                </div>
               </Link>
-            )}
+            ))}
           </div>
-        </div>
-      </section>
-
-      <section className="grid grid-cols-3 gap-4">
-        {[
-          { label: "Events", value: pubEvents.length, to: "/events" },
-          { label: "Quizzes", value: pubQuizzes.length, to: "/quiz" },
-          { label: "News", value: pubNews.length, to: "/news" },
-        ].map((stat) => (
-          <Link key={stat.label} to={stat.to} className="card-panel text-center transition hover:border-[#D4AF37]/60">
-            <div className="font-display text-3xl font-bold text-[#F2D57E]">{stat.value}</div>
-            <div className="mt-1 text-xs text-slate-400">{stat.label}</div>
-          </Link>
-        ))}
-      </section>
-
-      <section className="grid gap-6 md:grid-cols-2">
-        <div className="card-panel space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg font-semibold text-white">Upcoming Events</h2>
-            <Link to="/events" className="text-xs text-[#F2D57E] hover:underline">
-              View all →
-            </Link>
-          </div>
-          {pubEvents.length === 0 ? (
-            <p className="text-xs text-slate-400">No events published yet.</p>
-          ) : (
-            pubEvents.slice(0, 3).map((ev) => (
-              <div key={ev.id} className="rounded-xl border border-slate-800 bg-[#0d1428] p-3">
-                <div className="flex items-center justify-between">
-                  <div className="text-sm font-medium text-white">{ev.title}</div>
-                  <span className="text-[11px] text-[#F2D57E]">{ev.status}</span>
-                </div>
-                <div className="mt-1 text-xs text-slate-400">
-                  {ev.event_date || "TBD"} · {ev.location || "TBD"}
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-
-        <div className="card-panel space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg font-semibold text-white">Latest News</h2>
-            <Link to="/news" className="text-xs text-[#F2D57E] hover:underline">
-              View all →
-            </Link>
-          </div>
-          {pubNews.length === 0 ? (
-            <p className="text-xs text-slate-400">No announcements yet.</p>
-          ) : (
-            pubNews.slice(0, 3).map((n) => (
-              <div key={n.id} className="rounded-xl border border-slate-800 bg-[#0d1428] p-3">
-                <div className="text-sm font-medium text-white">{n.title}</div>
-                <div className="mt-1 line-clamp-2 text-xs text-slate-400">{n.body}</div>
-              </div>
-            ))
-          )}
-        </div>
+        )}
       </section>
     </div>
   );
 }
 
+// ── MEMBERS PAGE (Admin Only) ────────────────────────────────────────
+export function MembersPage() {
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <div>
+        <h1 className="font-display text-2xl font-bold text-white">Members</h1>
+        <p className="text-sm text-slate-400">Manage Finance Club members.</p>
+      </div>
+      <MembersTab />
+    </div>
+  );
+}
+
+// ── ATTENDANCE PAGE (Admin Only) ─────────────────────────────────────
+export function AttendancePage() {
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <div>
+        <h1 className="font-display text-2xl font-bold text-white">Attendance</h1>
+        <p className="text-sm text-slate-400">Mark event attendance and review history.</p>
+      </div>
+      <AttendanceTab />
+    </div>
+  );
+}
+
+// ── EVENTS PAGE ──────────────────────────────────────────────────────
 export function EventsPage() {
   const { events, registerForEvent } = useApp();
   const { notify } = useToast();
@@ -296,6 +304,7 @@ export function EventsPage() {
   );
 }
 
+// ── QUIZ PAGE ────────────────────────────────────────────────────────
 export function QuizPage() {
   const { quizzes } = useApp();
   const visible = quizzes.filter((q) => q.is_published);
@@ -430,6 +439,112 @@ export function QuizPage() {
   );
 }
 
+// ── FORUM PAGE ───────────────────────────────────────────────────────
+export function ForumPage() {
+  const { posts, user, isAdmin, createPost, likePost, deletePost } = useApp();
+  const { notify } = useToast();
+  const [author, setAuthor] = useState("");
+  const [tag, setTag] = useState("Markets");
+  const [body, setBody] = useState("");
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!body.trim()) return;
+    await createPost({
+      author: author.trim() || user?.full_name || "Anonymous",
+      tag,
+      body: body.trim(),
+      date_label: new Date().toLocaleDateString("en-IN"),
+    });
+    setBody("");
+    notify("Discussion posted!");
+  };
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div>
+        <h1 className="font-display text-2xl font-bold text-white">Forum</h1>
+        <p className="text-sm text-slate-400">Share market views, ideas, and club discussions.</p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="card-panel space-y-3">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <input
+            className="input-base"
+            placeholder={user?.full_name || "Your name (optional)"}
+            value={author}
+            onChange={(e) => setAuthor(e.target.value)}
+          />
+          <select className="input-base" value={tag} onChange={(e) => setTag(e.target.value)}>
+            <option>Markets</option>
+            <option>Investing</option>
+            <option>Macro</option>
+            <option>Crypto</option>
+            <option>Career</option>
+            <option>General</option>
+          </select>
+        </div>
+        <textarea
+          rows={3}
+          required
+          className="input-base"
+          placeholder="Start a discussion…"
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+        />
+        <div className="flex justify-end">
+          <button type="submit" className="btn-primary">
+            <MessageSquare className="h-4 w-4" /> Post Discussion
+          </button>
+        </div>
+      </form>
+
+      {posts.length === 0 ? (
+        <EmptyState title="No discussions yet" description="Be the first to start a conversation!" />
+      ) : (
+        <div className="space-y-3">
+          {posts.map((p) => (
+            <div key={p.id} className="card-panel space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#D4AF37]/20 text-xs font-bold text-[#F2D57E]">
+                    {p.author.slice(0, 2).toUpperCase()}
+                  </div>
+                  <div>
+                    <div className="text-sm font-semibold text-white">{p.author}</div>
+                    <div className="text-[11px] text-slate-400">
+                      {p.date_label} · <span className="text-[#F2D57E]">{p.tag}</span>
+                    </div>
+                  </div>
+                </div>
+                {isAdmin && (
+                  <button
+                    className="btn-danger py-1 text-xs"
+                    onClick={async () => {
+                      await deletePost(p.id);
+                      notify("Post deleted.");
+                    }}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+              <p className="whitespace-pre-wrap text-sm text-slate-200">{p.body}</p>
+              <button
+                onClick={() => likePost(p.id, p.likes)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-2.5 py-1 text-xs text-slate-300 transition hover:border-[#D4AF37] hover:text-[#F2D57E]"
+              >
+                <Heart className="h-3.5 w-3.5" /> {p.likes}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── NEWS PAGE ────────────────────────────────────────────────────────
 export function NewsPage() {
   const { announcements } = useApp();
   const visible = announcements.filter((a) => a.is_published);

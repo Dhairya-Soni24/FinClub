@@ -5,6 +5,7 @@ import { useToast } from "../../context/ToastContext";
 import { ConfirmDialog, EmptyState, FieldLabel, Modal } from "../../components/ui";
 import type {
   AnnouncementRecord,
+  MemberRecord,
   QuizQuestion,
   QuizRecord,
   UserRole,
@@ -333,6 +334,207 @@ export function NewsTab() {
           notify("Deleted.");
         }}
       />
+    </div>
+  );
+}
+
+// ── 4. MEMBERS ───────────────────────────────────────────────────────
+export function MembersTab() {
+  const { members, createMember, deleteMember } = useApp();
+  const { notify } = useToast();
+  const [name, setName] = useState("");
+  const [year, setYear] = useState("1st Year");
+  const [role, setRole] = useState("Member");
+  const [email, setEmail] = useState("");
+  const [toDelete, setToDelete] = useState<MemberRecord | null>(null);
+
+  const handleAdd = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    await createMember({ name: name.trim(), year, role, email: email.trim() });
+    setName("");
+    setEmail("");
+    notify("Member added.");
+  };
+
+  return (
+    <div className="space-y-4">
+      <form onSubmit={handleAdd} className="card-panel grid gap-3 sm:grid-cols-5">
+        <input className="input-base" required placeholder="Full Name" value={name} onChange={(e) => setName(e.target.value)} />
+        <input className="input-base" type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <select className="input-base" value={year} onChange={(e) => setYear(e.target.value)}>
+          <option>1st Year</option>
+          <option>2nd Year</option>
+          <option>3rd Year</option>
+          <option>4th Year</option>
+        </select>
+        <input className="input-base" placeholder="Role (Member, Lead…)" value={role} onChange={(e) => setRole(e.target.value)} />
+        <button type="submit" className="btn-primary">
+          <Plus className="h-4 w-4" /> Add
+        </button>
+      </form>
+
+      {members.length === 0 ? (
+        <EmptyState title="No members yet" description="Add club members using the form above." />
+      ) : (
+        <div className="space-y-2">
+          {members.map((m) => (
+            <div key={m.id} className="card-panel flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#D4AF37]/20 text-xs font-bold text-[#F2D57E]">
+                  {m.name.slice(0, 2).toUpperCase()}
+                </div>
+                <div>
+                  <div className="flex items-center gap-2 text-sm font-semibold text-white">
+                    {m.name}
+                    <span className="rounded-full bg-[#D4AF37]/15 px-2 py-0.5 text-[10px] font-medium text-[#F2D57E]">
+                      {m.role}
+                    </span>
+                  </div>
+                  <div className="text-xs text-slate-400">
+                    {m.year} {m.email && `· ${m.email}`}
+                  </div>
+                </div>
+              </div>
+              <button className="btn-danger py-1 text-xs" onClick={() => setToDelete(m)}>
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={Boolean(toDelete)}
+        message={`Remove member "${toDelete?.name}"?`}
+        onCancel={() => setToDelete(null)}
+        onConfirm={async () => {
+          if (toDelete) await deleteMember(toDelete.id);
+          setToDelete(null);
+          notify("Member removed.");
+        }}
+      />
+    </div>
+  );
+}
+
+// ── 5. ATTENDANCE ────────────────────────────────────────────────────
+export function AttendanceTab() {
+  const { events, members, attendance, saveAttendance } = useApp();
+  const { notify } = useToast();
+  const [eventId, setEventId] = useState(events[0]?.id || "");
+  const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
+  const [presentIds, setPresentIds] = useState<string[]>([]);
+
+  const toggle = (id: string) =>
+    setPresentIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+
+  const handleSave = async () => {
+    if (!eventId) {
+      notify("Select an event first.", "error");
+      return;
+    }
+    const ev = events.find((e) => e.id === eventId);
+    await saveAttendance(eventId, ev?.title || "Event", date, presentIds);
+    notify(`Saved attendance: ${presentIds.length}/${members.length} present`);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="card-panel space-y-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <FieldLabel>Event</FieldLabel>
+            <select className="input-base" value={eventId} onChange={(e) => setEventId(e.target.value)}>
+              <option value="">-- Select Event --</option>
+              {events.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.title} ({e.event_date || "TBD"})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <FieldLabel>Date</FieldLabel>
+            <input type="date" className="input-base" value={date} onChange={(e) => setDate(e.target.value)} />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs text-slate-400">
+            Select present members ({presentIds.length}/{members.length}):
+          </span>
+          <div className="flex gap-2">
+            <button type="button" className="btn-secondary py-1 text-xs" onClick={() => setPresentIds(members.map((m) => m.id))}>
+              Mark All
+            </button>
+            <button type="button" className="btn-secondary py-1 text-xs" onClick={() => setPresentIds([])}>
+              Clear
+            </button>
+          </div>
+        </div>
+
+        {members.length === 0 ? (
+          <p className="text-xs text-slate-400">Add members first to mark attendance.</p>
+        ) : (
+          <div className="grid gap-2 sm:grid-cols-2">
+            {members.map((m) => (
+              <label key={m.id} className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-800 bg-[#0d1428] p-2.5">
+                <input
+                  type="checkbox"
+                  checked={presentIds.includes(m.id)}
+                  onChange={() => toggle(m.id)}
+                  className="h-4 w-4 accent-[#D4AF37]"
+                />
+                <div>
+                  <div className="text-sm text-white">{m.name}</div>
+                  <div className="text-[11px] text-slate-400">
+                    {m.role} · {m.year}
+                  </div>
+                </div>
+              </label>
+            ))}
+          </div>
+        )}
+
+        <button className="btn-primary w-full" onClick={handleSave}>
+          Save Attendance
+        </button>
+      </div>
+
+      <div className="space-y-3">
+        <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-slate-400">
+          Attendance History
+        </h3>
+        {attendance.length === 0 ? (
+          <EmptyState title="No attendance records yet" description="Saved sessions appear here." />
+        ) : (
+          attendance.map((rec) => {
+            const pc = rec.present_ids.length;
+            const tc = members.length;
+            const pct = tc ? Math.round((pc / tc) * 100) : 0;
+            return (
+              <div key={rec.id} className="card-panel space-y-2">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="font-semibold text-white">{rec.event_title}</div>
+                    <div className="text-xs text-slate-400">{rec.date}</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="font-display text-lg font-bold text-[#F2D57E]">{pct}%</div>
+                    <div className="text-[11px] text-slate-400">
+                      {pc}/{tc}
+                    </div>
+                  </div>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-slate-800">
+                  <div className="h-full bg-[#D4AF37]" style={{ width: `${pct}%` }} />
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
     </div>
   );
 }

@@ -8,6 +8,15 @@ export interface Profile {
   created_at: string;
 }
 
+export interface MemberRecord {
+  id: string;
+  name: string;
+  year: string;
+  role: string;
+  email: string;
+  created_at: string;
+}
+
 export type DynamicFieldType =
   | "short_text"
   | "long_text"
@@ -68,6 +77,15 @@ export interface EventRegistration {
   created_at: string;
 }
 
+export interface AttendanceRecord {
+  id: string;
+  event_id: string;
+  event_title: string;
+  date: string;
+  present_ids: string[];
+  updated_at?: string;
+}
+
 export interface QuizQuestion {
   q: string;
   a: string;
@@ -83,6 +101,16 @@ export interface QuizRecord {
   topic: string;
   questions: QuizQuestion[];
   is_published: boolean;
+  created_at: string;
+}
+
+export interface ForumPostRecord {
+  id: string;
+  author: string;
+  tag: string;
+  body: string;
+  date_label: string;
+  likes: number;
   created_at: string;
 }
 

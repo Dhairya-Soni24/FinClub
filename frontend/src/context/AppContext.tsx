@@ -10,8 +10,11 @@ import {
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 import type {
   AnnouncementRecord,
+  AttendanceRecord,
   EventRecord,
   EventRegistration,
+  ForumPostRecord,
+  MemberRecord,
   Profile,
   QuizRecord,
   UserRole,
@@ -24,9 +27,12 @@ interface AppContextValue {
   isLiveSupabase: boolean;
 
   profiles: Profile[];
+  members: MemberRecord[];
   events: EventRecord[];
   registrations: EventRegistration[];
+  attendance: AttendanceRecord[];
   quizzes: QuizRecord[];
+  posts: ForumPostRecord[];
   announcements: AnnouncementRecord[];
 
   refreshAll: () => Promise<void>;
@@ -36,6 +42,9 @@ interface AppContextValue {
   logout: () => Promise<void>;
 
   updateProfileRole: (id: string, role: UserRole) => Promise<void>;
+
+  createMember: (data: Omit<MemberRecord, "id" | "created_at">) => Promise<void>;
+  deleteMember: (id: string) => Promise<void>;
 
   createEvent: (data: Omit<EventRecord, "id" | "created_at">) => Promise<EventRecord>;
   updateEvent: (id: string, data: Partial<EventRecord>) => Promise<EventRecord>;
@@ -47,9 +56,20 @@ interface AppContextValue {
   ) => Promise<EventRegistration>;
   toggleCheckIn: (id: string, current: "registered" | "attended") => Promise<void>;
 
+  saveAttendance: (
+    eventId: string,
+    eventTitle: string,
+    date: string,
+    presentIds: string[]
+  ) => Promise<void>;
+
   createQuiz: (data: Omit<QuizRecord, "id" | "created_at">) => Promise<void>;
   updateQuiz: (id: string, data: Partial<QuizRecord>) => Promise<void>;
   deleteQuiz: (id: string) => Promise<void>;
+
+  createPost: (data: Omit<ForumPostRecord, "id" | "created_at" | "likes">) => Promise<void>;
+  likePost: (id: string, currentLikes: number) => Promise<void>;
+  deletePost: (id: string) => Promise<void>;
 
   createAnnouncement: (data: Omit<AnnouncementRecord, "id" | "created_at">) => Promise<void>;
   updateAnnouncement: (id: string, data: Partial<AnnouncementRecord>) => Promise<void>;
@@ -62,9 +82,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<Profile | null>(null);
   const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [members, setMembers] = useState<MemberRecord[]>([]);
   const [events, setEvents] = useState<EventRecord[]>([]);
   const [registrations, setRegistrations] = useState<EventRegistration[]>([]);
+  const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
   const [quizzes, setQuizzes] = useState<QuizRecord[]>([]);
+  const [posts, setPosts] = useState<ForumPostRecord[]>([]);
   const [announcements, setAnnouncements] = useState<AnnouncementRecord[]>([]);
 
   const safeLoad = async <T,>(fn: () => Promise<T>, fallback: T): Promise<T> => {
@@ -76,19 +99,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const refreshAll = useCallback(async () => {
-    const [profileData, ev, regs, qz, an, allProfiles] = await Promise.all([
+    const [profileData, mem, ev, regs, att, qz, fp, an, allProfiles] = await Promise.all([
       safeLoad(() => getCurrentProfile(), null),
+      safeLoad(() => api.listMembers(), []),
       safeLoad(() => api.listEvents(), []),
       safeLoad(() => api.listRegistrations(), []),
+      safeLoad(() => api.listAttendance(), []),
       safeLoad(() => api.listQuizzes(), []),
+      safeLoad(() => api.listPosts(), []),
       safeLoad(() => api.listAnnouncements(), []),
       safeLoad(() => api.listProfiles(), []),
     ]);
 
     setUser(profileData);
+    setMembers(mem);
     setEvents(ev);
     setRegistrations(regs);
+    setAttendance(att);
     setQuizzes(qz);
+    setPosts(fp);
     setAnnouncements(an);
     setProfiles(allProfiles);
     setLoading(false);
@@ -112,9 +141,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     isAdmin,
     isLiveSupabase: isSupabaseConfigured,
     profiles,
+    members,
     events,
     registrations,
+    attendance,
     quizzes,
+    posts,
     announcements,
     refreshAll,
 
@@ -147,6 +179,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (user?.id === id) setUser(updated);
     },
 
+    createMember: async (data) => {
+      const created = await api.createMember(data);
+      setMembers((prev) => [...prev, created]);
+    },
+    deleteMember: async (id) => {
+      await api.deleteMember(id);
+      setMembers((prev) => prev.filter((m) => m.id !== id));
+    },
+
     createEvent: async (data) => {
       const created = await api.createEvent(data);
       setEvents((prev) => [created, ...prev]);
@@ -172,6 +213,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setRegistrations((prev) => prev.map((r) => (r.id === id ? updated : r)));
     },
 
+    saveAttendance: async (eventId, eventTitle, date, presentIds) => {
+      const saved = await api.saveAttendance(eventId, eventTitle, date, presentIds);
+      setAttendance((prev) => {
+        const idx = prev.findIndex((a) => a.id === saved.id);
+        if (idx >= 0) {
+          const next = [...prev];
+          next[idx] = saved;
+          return next;
+        }
+        return [saved, ...prev];
+      });
+    },
+
     createQuiz: async (data) => {
       const created = await api.createQuiz(data);
       setQuizzes((prev) => [created, ...prev]);
@@ -183,6 +237,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     deleteQuiz: async (id) => {
       await api.deleteQuiz(id);
       setQuizzes((prev) => prev.filter((q) => q.id !== id));
+    },
+
+    createPost: async (data) => {
+      const created = await api.createPost(data);
+      setPosts((prev) => [created, ...prev]);
+    },
+    likePost: async (id, currentLikes) => {
+      const updated = await api.likePost(id, currentLikes);
+      setPosts((prev) => prev.map((p) => (p.id === id ? updated : p)));
+    },
+    deletePost: async (id) => {
+      await api.deletePost(id);
+      setPosts((prev) => prev.filter((p) => p.id !== id));
     },
 
     createAnnouncement: async (data) => {

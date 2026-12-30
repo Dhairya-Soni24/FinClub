@@ -1,7 +1,6 @@
 -- =====================================================================
--- FinClub — Simplified Supabase PostgreSQL Schema & RLS Policies
+-- FinClub — Complete Supabase PostgreSQL Schema & RLS Policies
 -- Roles: ADMIN (full access) | USER (view & participate only)
--- Tables: profiles, events, event_registrations, quizzes, announcements
 -- =====================================================================
 
 create extension if not exists "pgcrypto";
@@ -16,8 +15,6 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 
--- Automatically create a profile row on signup
--- Change the email below to grant ADMIN automatically on first signup
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -55,7 +52,17 @@ as $$
   select coalesce((select role from public.profiles where id = auth.uid()), 'USER') = 'ADMIN';
 $$;
 
--- ── 2. EVENTS (with dynamic JSONB form_fields) ───────────────────────
+-- ── 2. MEMBERS ───────────────────────────────────────────────────────
+create table if not exists public.members (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  year text not null default '1st Year',
+  role text not null default 'Member',
+  email text not null default '',
+  created_at timestamptz not null default now()
+);
+
+-- ── 3. EVENTS (with dynamic JSONB form_fields) ───────────────────────
 create table if not exists public.events (
   id uuid primary key default gen_random_uuid(),
   title text not null,
@@ -76,7 +83,7 @@ create table if not exists public.events (
   created_at timestamptz not null default now()
 );
 
--- ── 3. EVENT REGISTRATIONS (Tickets + QR + custom_answers JSONB) ─────
+-- ── 4. EVENT REGISTRATIONS ───────────────────────────────────────────
 create table if not exists public.event_registrations (
   id uuid primary key default gen_random_uuid(),
   event_id uuid not null references public.events(id) on delete cascade,
@@ -92,10 +99,17 @@ create table if not exists public.event_registrations (
   created_at timestamptz not null default now()
 );
 
-create index if not exists idx_event_registrations_event_id
-  on public.event_registrations(event_id);
+-- ── 5. ATTENDANCE ────────────────────────────────────────────────────
+create table if not exists public.attendance (
+  id text primary key,
+  event_id text not null,
+  event_title text not null default '',
+  date text not null,
+  present_ids text[] not null default '{}',
+  updated_at timestamptz not null default now()
+);
 
--- ── 4. QUIZZES ───────────────────────────────────────────────────────
+-- ── 6. QUIZZES ───────────────────────────────────────────────────────
 create table if not exists public.quizzes (
   id uuid primary key default gen_random_uuid(),
   title text not null,
@@ -105,7 +119,18 @@ create table if not exists public.quizzes (
   created_at timestamptz not null default now()
 );
 
--- ── 5. NEWS / ANNOUNCEMENTS ──────────────────────────────────────────
+-- ── 7. FORUM ─────────────────────────────────────────────────────────
+create table if not exists public.forum (
+  id uuid primary key default gen_random_uuid(),
+  author text not null default 'Anonymous',
+  tag text not null default 'General',
+  body text not null,
+  date_label text not null default '',
+  likes integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+-- ── 8. NEWS / ANNOUNCEMENTS ──────────────────────────────────────────
 create table if not exists public.announcements (
   id uuid primary key default gen_random_uuid(),
   title text not null,
@@ -116,54 +141,38 @@ create table if not exists public.announcements (
   created_at timestamptz not null default now()
 );
 
--- ── ROW LEVEL SECURITY (RLS) ─────────────────────────────────────────
+-- ── ROW LEVEL SECURITY ───────────────────────────────────────────────
 alter table public.profiles enable row level security;
+alter table public.members enable row level security;
 alter table public.events enable row level security;
 alter table public.event_registrations enable row level security;
+alter table public.attendance enable row level security;
 alter table public.quizzes enable row level security;
+alter table public.forum enable row level security;
 alter table public.announcements enable row level security;
 
--- Profiles: users read own profile; ADMIN reads & updates all roles
-drop policy if exists "profiles_read" on public.profiles;
-create policy "profiles_read" on public.profiles
-  for select to authenticated using (id = auth.uid() or public.is_admin());
+create policy "profiles_read" on public.profiles for select to authenticated using (id = auth.uid() or public.is_admin());
+create policy "profiles_admin_update" on public.profiles for update to authenticated using (public.is_admin()) with check (public.is_admin());
 
-drop policy if exists "profiles_admin_update" on public.profiles;
-create policy "profiles_admin_update" on public.profiles
-  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "members_read" on public.members for select using (true);
+create policy "members_admin_write" on public.members for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
--- Events: everyone sees published; ADMIN has full access
-drop policy if exists "events_read" on public.events;
-create policy "events_read" on public.events
-  for select using (is_published = true or public.is_admin());
+create policy "events_read" on public.events for select using (is_published = true or public.is_admin());
+create policy "events_admin_write" on public.events for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
-drop policy if exists "events_admin_write" on public.events;
-create policy "events_admin_write" on public.events
-  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "registrations_insert" on public.event_registrations for insert with check (true);
+create policy "registrations_admin_all" on public.event_registrations for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
--- Event registrations: anyone can register; ADMIN manages check-in & list
-drop policy if exists "registrations_insert" on public.event_registrations;
-create policy "registrations_insert" on public.event_registrations
-  for insert with check (true);
+create policy "attendance_read" on public.attendance for select to authenticated using (public.is_admin());
+create policy "attendance_admin_write" on public.attendance for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
-drop policy if exists "registrations_admin_all" on public.event_registrations;
-create policy "registrations_admin_all" on public.event_registrations
-  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "quizzes_read" on public.quizzes for select using (is_published = true or public.is_admin());
+create policy "quizzes_admin_write" on public.quizzes for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
--- Quizzes: everyone plays published quizzes; ADMIN creates/edits/deletes
-drop policy if exists "quizzes_read" on public.quizzes;
-create policy "quizzes_read" on public.quizzes
-  for select using (is_published = true or public.is_admin());
+create policy "forum_read" on public.forum for select using (true);
+create policy "forum_insert" on public.forum for insert to authenticated with check (true);
+create policy "forum_like" on public.forum for update to authenticated using (true) with check (true);
+create policy "forum_admin_delete" on public.forum for delete to authenticated using (public.is_admin());
 
-drop policy if exists "quizzes_admin_write" on public.quizzes;
-create policy "quizzes_admin_write" on public.quizzes
-  for all to authenticated using (public.is_admin()) with check (public.is_admin());
-
--- News / Announcements: everyone reads published; ADMIN creates/edits/deletes
-drop policy if exists "announcements_read" on public.announcements;
-create policy "announcements_read" on public.announcements
-  for select using (is_published = true or public.is_admin());
-
-drop policy if exists "announcements_admin_write" on public.announcements;
-create policy "announcements_admin_write" on public.announcements
-  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "announcements_read" on public.announcements for select using (is_published = true or public.is_admin());
+create policy "announcements_admin_write" on public.announcements for all to authenticated using (public.is_admin()) with check (public.is_admin());

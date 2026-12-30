@@ -4,11 +4,13 @@ import {
   ArrowLeft,
   Brain,
   Calendar,
+  ClipboardCheck,
   LayoutDashboard,
   LogOut,
   Megaphone,
   Menu,
   ShieldCheck,
+  Users,
   X,
 } from "lucide-react";
 import { ADMIN_MODULES, SITE_NAME, type AdminTabId } from "../../config/adminModules";
@@ -16,15 +18,17 @@ import { useApp } from "../../context/AppContext";
 import { useToast } from "../../context/ToastContext";
 import { OverviewTab } from "./OverviewTab";
 import { EventsTab } from "./EventsTab";
-import { AccessControlTab, NewsTab, QuizTab } from "./ContentTabs";
+import { AccessControlTab, AttendanceTab, MembersTab, NewsTab, QuizTab } from "./ContentTabs";
 
-const TAB_STORAGE_KEY = "finclub_admin_active_tab_v2";
+const TAB_STORAGE_KEY = "finclub_admin_active_tab_v3";
 
 const TAB_ICONS: Record<AdminTabId, React.ElementType> = {
   overview: LayoutDashboard,
   events: Calendar,
   quiz: Brain,
   news: Megaphone,
+  members: Users,
+  attendance: ClipboardCheck,
   access: ShieldCheck,
 };
 
@@ -60,6 +64,10 @@ export function AdminLayout() {
         return <QuizTab />;
       case "news":
         return <NewsTab />;
+      case "members":
+        return <MembersTab />;
+      case "attendance":
+        return <AttendanceTab />;
       case "access":
         return <AccessControlTab />;
       case "overview":

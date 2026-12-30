@@ -4,7 +4,15 @@ import { Loader2, ShieldAlert } from "lucide-react";
 import { AppProvider, useApp } from "./context/AppContext";
 import { ToastProvider } from "./context/ToastContext";
 import { PublicLayout } from "./components/PublicLayout";
-import { EventsPage, HomePage, NewsPage, QuizPage } from "./pages/PublicPages";
+import {
+  AttendancePage,
+  EventsPage,
+  ForumPage,
+  HomePage,
+  MembersPage,
+  NewsPage,
+  QuizPage,
+} from "./pages/PublicPages";
 import { SignInPage } from "./pages/SignInPage";
 import { AdminLayout } from "./pages/admin/AdminLayout";
 
@@ -26,7 +34,7 @@ function ProtectedAdminRoute({ children }: { children: React.ReactNode }) {
         <h1 className="mt-4 font-display text-2xl font-bold text-white">Access Denied</h1>
         <p className="mt-2 max-w-md text-sm text-slate-400">
           Your account ({user.email}) has the <b>USER</b> role. Only <b>ADMIN</b> accounts can
-          add/edit events, quizzes, news, or manage user access.
+          access this area.
         </p>
         <Link to="/" className="btn-primary mt-6">
           Return to Website
@@ -47,7 +55,24 @@ export default function App() {
               <Route path="/" element={<HomePage />} />
               <Route path="/events" element={<EventsPage />} />
               <Route path="/quiz" element={<QuizPage />} />
+              <Route path="/forum" element={<ForumPage />} />
               <Route path="/news" element={<NewsPage />} />
+              <Route
+                path="/members"
+                element={
+                  <ProtectedAdminRoute>
+                    <MembersPage />
+                  </ProtectedAdminRoute>
+                }
+              />
+              <Route
+                path="/attendance"
+                element={
+                  <ProtectedAdminRoute>
+                    <AttendancePage />
+                  </ProtectedAdminRoute>
+                }
+              />
             </Route>
             <Route path="/signin" element={<SignInPage />} />
             <Route
