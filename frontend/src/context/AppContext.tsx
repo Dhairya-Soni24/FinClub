@@ -9,16 +9,11 @@ import {
 } from "../lib/api";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 import type {
-  AchievementRecord,
-  AlumniRecord,
-  BlogRecord,
-  ContactMessageRecord,
+  AnnouncementRecord,
   EventRecord,
   EventRegistration,
   Profile,
-  ProjectRecord,
-  ResourceRecord,
-  TeamMemberRecord,
+  QuizRecord,
   UserRole,
 } from "../types/cms";
 
@@ -26,19 +21,13 @@ interface AppContextValue {
   loading: boolean;
   user: Profile | null;
   isAdmin: boolean;
-  isSuperAdmin: boolean;
   isLiveSupabase: boolean;
 
   profiles: Profile[];
   events: EventRecord[];
   registrations: EventRegistration[];
-  projects: ProjectRecord[];
-  resources: ResourceRecord[];
-  blogs: BlogRecord[];
-  achievements: AchievementRecord[];
-  team: TeamMemberRecord[];
-  alumni: AlumniRecord[];
-  messages: ContactMessageRecord[];
+  quizzes: QuizRecord[];
+  announcements: AnnouncementRecord[];
 
   refreshAll: () => Promise<void>;
   login: (email: string, password: string) => Promise<Profile>;
@@ -58,33 +47,13 @@ interface AppContextValue {
   ) => Promise<EventRegistration>;
   toggleCheckIn: (id: string, current: "registered" | "attended") => Promise<void>;
 
-  createProject: (data: Omit<ProjectRecord, "id" | "created_at">) => Promise<void>;
-  updateProject: (id: string, data: Partial<ProjectRecord>) => Promise<void>;
-  deleteProject: (id: string) => Promise<void>;
+  createQuiz: (data: Omit<QuizRecord, "id" | "created_at">) => Promise<void>;
+  updateQuiz: (id: string, data: Partial<QuizRecord>) => Promise<void>;
+  deleteQuiz: (id: string) => Promise<void>;
 
-  createResource: (data: Omit<ResourceRecord, "id" | "created_at">) => Promise<void>;
-  updateResource: (id: string, data: Partial<ResourceRecord>) => Promise<void>;
-  deleteResource: (id: string) => Promise<void>;
-
-  createBlog: (data: Omit<BlogRecord, "id" | "created_at">) => Promise<void>;
-  updateBlog: (id: string, data: Partial<BlogRecord>) => Promise<void>;
-  deleteBlog: (id: string) => Promise<void>;
-
-  createAchievement: (data: Omit<AchievementRecord, "id" | "created_at">) => Promise<void>;
-  updateAchievement: (id: string, data: Partial<AchievementRecord>) => Promise<void>;
-  deleteAchievement: (id: string) => Promise<void>;
-
-  createTeamMember: (data: Omit<TeamMemberRecord, "id" | "created_at">) => Promise<void>;
-  updateTeamMember: (id: string, data: Partial<TeamMemberRecord>) => Promise<void>;
-  deleteTeamMember: (id: string) => Promise<void>;
-
-  createAlumni: (data: Omit<AlumniRecord, "id" | "created_at">) => Promise<void>;
-  updateAlumni: (id: string, data: Partial<AlumniRecord>) => Promise<void>;
-  deleteAlumni: (id: string) => Promise<void>;
-
-  submitMessage: (data: Omit<ContactMessageRecord, "id" | "created_at" | "status">) => Promise<void>;
-  updateMessageStatus: (id: string, status: ContactMessageRecord["status"]) => Promise<void>;
-  deleteMessage: (id: string) => Promise<void>;
+  createAnnouncement: (data: Omit<AnnouncementRecord, "id" | "created_at">) => Promise<void>;
+  updateAnnouncement: (id: string, data: Partial<AnnouncementRecord>) => Promise<void>;
+  deleteAnnouncement: (id: string) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -95,13 +64,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [events, setEvents] = useState<EventRecord[]>([]);
   const [registrations, setRegistrations] = useState<EventRegistration[]>([]);
-  const [projects, setProjects] = useState<ProjectRecord[]>([]);
-  const [resources, setResources] = useState<ResourceRecord[]>([]);
-  const [blogs, setBlogs] = useState<BlogRecord[]>([]);
-  const [achievements, setAchievements] = useState<AchievementRecord[]>([]);
-  const [team, setTeam] = useState<TeamMemberRecord[]>([]);
-  const [alumni, setAlumni] = useState<AlumniRecord[]>([]);
-  const [messages, setMessages] = useState<ContactMessageRecord[]>([]);
+  const [quizzes, setQuizzes] = useState<QuizRecord[]>([]);
+  const [announcements, setAnnouncements] = useState<AnnouncementRecord[]>([]);
 
   const safeLoad = async <T,>(fn: () => Promise<T>, fallback: T): Promise<T> => {
     try {
@@ -112,42 +76,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const refreshAll = useCallback(async () => {
-    const [
-      profileData,
-      ev,
-      regs,
-      proj,
-      res,
-      bl,
-      ach,
-      tm,
-      al,
-      msg,
-      allProfiles,
-    ] = await Promise.all([
+    const [profileData, ev, regs, qz, an, allProfiles] = await Promise.all([
       safeLoad(() => getCurrentProfile(), null),
       safeLoad(() => api.listEvents(), []),
       safeLoad(() => api.listRegistrations(), []),
-      safeLoad(() => api.listProjects(), []),
-      safeLoad(() => api.listResources(), []),
-      safeLoad(() => api.listBlogs(), []),
-      safeLoad(() => api.listAchievements(), []),
-      safeLoad(() => api.listTeam(), []),
-      safeLoad(() => api.listAlumni(), []),
-      safeLoad(() => api.listMessages(), []),
+      safeLoad(() => api.listQuizzes(), []),
+      safeLoad(() => api.listAnnouncements(), []),
       safeLoad(() => api.listProfiles(), []),
     ]);
 
     setUser(profileData);
     setEvents(ev);
     setRegistrations(regs);
-    setProjects(proj);
-    setResources(res);
-    setBlogs(bl);
-    setAchievements(ach);
-    setTeam(tm);
-    setAlumni(al);
-    setMessages(msg);
+    setQuizzes(qz);
+    setAnnouncements(an);
     setProfiles(allProfiles);
     setLoading(false);
   }, []);
@@ -162,25 +104,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [refreshAll]);
 
-  const isAdmin = user?.role === "CONTENT_ADMIN" || user?.role === "SUPER_ADMIN";
-  const isSuperAdmin = user?.role === "SUPER_ADMIN";
+  const isAdmin = user?.role === "ADMIN";
 
   const value: AppContextValue = {
     loading,
     user,
     isAdmin,
-    isSuperAdmin,
     isLiveSupabase: isSupabaseConfigured,
     profiles,
     events,
     registrations,
-    projects,
-    resources,
-    blogs,
-    achievements,
-    team,
-    alumni,
-    messages,
+    quizzes,
+    announcements,
     refreshAll,
 
     login: async (email, password) => {
@@ -237,99 +172,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setRegistrations((prev) => prev.map((r) => (r.id === id ? updated : r)));
     },
 
-    createProject: async (data) => {
-      const created = await api.createProject(data);
-      setProjects((prev) => [created, ...prev]);
+    createQuiz: async (data) => {
+      const created = await api.createQuiz(data);
+      setQuizzes((prev) => [created, ...prev]);
     },
-    updateProject: async (id, data) => {
-      const updated = await api.updateProject(id, data);
-      setProjects((prev) => prev.map((p) => (p.id === id ? updated : p)));
+    updateQuiz: async (id, data) => {
+      const updated = await api.updateQuiz(id, data);
+      setQuizzes((prev) => prev.map((q) => (q.id === id ? updated : q)));
     },
-    deleteProject: async (id) => {
-      await api.deleteProject(id);
-      setProjects((prev) => prev.filter((p) => p.id !== id));
-    },
-
-    createResource: async (data) => {
-      const created = await api.createResource(data);
-      setResources((prev) => [created, ...prev]);
-    },
-    updateResource: async (id, data) => {
-      const updated = await api.updateResource(id, data);
-      setResources((prev) => prev.map((r) => (r.id === id ? updated : r)));
-    },
-    deleteResource: async (id) => {
-      await api.deleteResource(id);
-      setResources((prev) => prev.filter((r) => r.id !== id));
+    deleteQuiz: async (id) => {
+      await api.deleteQuiz(id);
+      setQuizzes((prev) => prev.filter((q) => q.id !== id));
     },
 
-    createBlog: async (data) => {
-      const created = await api.createBlog(data);
-      setBlogs((prev) => [created, ...prev]);
+    createAnnouncement: async (data) => {
+      const created = await api.createAnnouncement(data);
+      setAnnouncements((prev) => [created, ...prev]);
     },
-    updateBlog: async (id, data) => {
-      const updated = await api.updateBlog(id, data);
-      setBlogs((prev) => prev.map((b) => (b.id === id ? updated : b)));
+    updateAnnouncement: async (id, data) => {
+      const updated = await api.updateAnnouncement(id, data);
+      setAnnouncements((prev) => prev.map((a) => (a.id === id ? updated : a)));
     },
-    deleteBlog: async (id) => {
-      await api.deleteBlog(id);
-      setBlogs((prev) => prev.filter((b) => b.id !== id));
-    },
-
-    createAchievement: async (data) => {
-      const created = await api.createAchievement(data);
-      setAchievements((prev) => [...prev, created].sort((a, b) => a.sort_order - b.sort_order));
-    },
-    updateAchievement: async (id, data) => {
-      const updated = await api.updateAchievement(id, data);
-      setAchievements((prev) =>
-        prev.map((a) => (a.id === id ? updated : a)).sort((a, b) => a.sort_order - b.sort_order)
-      );
-    },
-    deleteAchievement: async (id) => {
-      await api.deleteAchievement(id);
-      setAchievements((prev) => prev.filter((a) => a.id !== id));
-    },
-
-    createTeamMember: async (data) => {
-      const created = await api.createTeamMember(data);
-      setTeam((prev) => [...prev, created].sort((a, b) => a.sort_order - b.sort_order));
-    },
-    updateTeamMember: async (id, data) => {
-      const updated = await api.updateTeamMember(id, data);
-      setTeam((prev) =>
-        prev.map((t) => (t.id === id ? updated : t)).sort((a, b) => a.sort_order - b.sort_order)
-      );
-    },
-    deleteTeamMember: async (id) => {
-      await api.deleteTeamMember(id);
-      setTeam((prev) => prev.filter((t) => t.id !== id));
-    },
-
-    createAlumni: async (data) => {
-      const created = await api.createAlumni(data);
-      setAlumni((prev) => [created, ...prev]);
-    },
-    updateAlumni: async (id, data) => {
-      const updated = await api.updateAlumni(id, data);
-      setAlumni((prev) => prev.map((a) => (a.id === id ? updated : a)));
-    },
-    deleteAlumni: async (id) => {
-      await api.deleteAlumni(id);
-      setAlumni((prev) => prev.filter((a) => a.id !== id));
-    },
-
-    submitMessage: async (data) => {
-      const created = await api.submitMessage(data);
-      setMessages((prev) => [created, ...prev]);
-    },
-    updateMessageStatus: async (id, status) => {
-      const updated = await api.updateMessageStatus(id, status);
-      setMessages((prev) => prev.map((m) => (m.id === id ? updated : m)));
-    },
-    deleteMessage: async (id) => {
-      await api.deleteMessage(id);
-      setMessages((prev) => prev.filter((m) => m.id !== id));
+    deleteAnnouncement: async (id) => {
+      await api.deleteAnnouncement(id);
+      setAnnouncements((prev) => prev.filter((a) => a.id !== id));
     },
   };
 

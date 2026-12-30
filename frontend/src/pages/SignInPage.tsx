@@ -26,11 +26,7 @@ export function SignInPage() {
           ? await login(email, password)
           : await signup(email, password, fullName);
       notify(`Welcome, ${profile.full_name}!`);
-      if (profile.role === "CONTENT_ADMIN" || profile.role === "SUPER_ADMIN") {
-        navigate("/admin");
-      } else {
-        navigate("/");
-      }
+      navigate(profile.role === "ADMIN" ? "/admin" : "/");
     } catch (err) {
       notify(err instanceof Error ? err.message : "Authentication failed.", "error");
     } finally {
@@ -40,8 +36,8 @@ export function SignInPage() {
 
   const handleQuickRole = async (role: UserRole) => {
     const profile = await quickRoleLogin(role);
-    notify(`Signed in locally as ${profile.role}`);
-    navigate(role === "USER" ? "/" : "/admin");
+    notify(`Signed in as ${profile.role}`);
+    navigate(role === "ADMIN" ? "/admin" : "/");
   };
 
   return (
@@ -67,7 +63,7 @@ export function SignInPage() {
             {SITE_NAME}
           </h1>
           <p className="mt-1 text-xs text-slate-400">
-            Access events, member resources, and the CMS admin panel.
+            Two roles: <b>ADMIN</b> (full access) &amp; <b>USER</b> (view &amp; participate).
           </p>
         </div>
 
@@ -79,7 +75,7 @@ export function SignInPage() {
               {user.role}
             </div>
             <div className="flex gap-2 pt-2">
-              {user.role !== "USER" && (
+              {user.role === "ADMIN" && (
                 <Link to="/admin" className="btn-primary flex-1">
                   Open Admin Panel
                 </Link>
@@ -153,16 +149,13 @@ export function SignInPage() {
           <div className="mt-6 border-t border-slate-800 pt-5">
             <div className="mb-2.5 flex items-center justify-center gap-1.5 text-[11px] font-medium text-amber-300">
               <Shield className="h-3.5 w-3.5" />
-              Supabase not configured yet — quick role login for testing:
+              Local Dev quick login:
             </div>
-            <div className="grid grid-cols-3 gap-2">
-              <button className="btn-secondary px-2 py-1.5 text-xs" onClick={() => handleQuickRole("SUPER_ADMIN")}>
-                SUPER_ADMIN
-              </button>
-              <button className="btn-secondary px-2 py-1.5 text-xs" onClick={() => handleQuickRole("CONTENT_ADMIN")}>
+            <div className="grid grid-cols-2 gap-2">
+              <button className="btn-primary py-1.5 text-xs" onClick={() => handleQuickRole("ADMIN")}>
                 ADMIN
               </button>
-              <button className="btn-secondary px-2 py-1.5 text-xs" onClick={() => handleQuickRole("USER")}>
+              <button className="btn-secondary py-1.5 text-xs" onClick={() => handleQuickRole("USER")}>
                 USER
               </button>
             </div>

@@ -1,15 +1,10 @@
 import { supabase, isSupabaseConfigured, generateQrDataUrl } from "./supabase";
 import type {
-  AchievementRecord,
-  AlumniRecord,
-  BlogRecord,
-  ContactMessageRecord,
+  AnnouncementRecord,
   EventRecord,
   EventRegistration,
   Profile,
-  ProjectRecord,
-  ResourceRecord,
-  TeamMemberRecord,
+  QuizRecord,
   UserRole,
 } from "../types/cms";
 
@@ -17,16 +12,11 @@ type TableName =
   | "profiles"
   | "events"
   | "event_registrations"
-  | "projects"
-  | "resources"
-  | "blogs"
-  | "achievements"
-  | "team_members"
-  | "alumni"
-  | "contact_messages";
+  | "quizzes"
+  | "announcements";
 
-const LOCAL_PREFIX = "finclub_cms_table_";
-const SESSION_KEY = "finclub_cms_session_v1";
+const LOCAL_PREFIX = "finclub_v2_table_";
+const SESSION_KEY = "finclub_v2_session";
 
 function uid(): string {
   return crypto.randomUUID
@@ -68,11 +58,6 @@ async function listTable<T extends { created_at?: string }>(
   return [...rows].sort((a, b) => {
     const av = String((a as Record<string, unknown>)[orderBy] ?? "");
     const bv = String((b as Record<string, unknown>)[orderBy] ?? "");
-    if (orderBy === "sort_order") {
-      const an = Number((a as Record<string, unknown>)[orderBy] ?? 0);
-      const bn = Number((b as Record<string, unknown>)[orderBy] ?? 0);
-      return ascending ? an - bn : bn - an;
-    }
     return ascending ? av.localeCompare(bv) : bv.localeCompare(av);
   });
 }
@@ -138,7 +123,7 @@ async function deleteRow(table: TableName, id: string): Promise<void> {
   );
 }
 
-// ── AUTH HELPERS ─────────────────────────────────────────────────────
+// ── AUTH (2 Roles: ADMIN | USER) ─────────────────────────────────────
 export async function getCurrentProfile(): Promise<Profile | null> {
   if (isSupabaseConfigured && supabase) {
     const { data: sessionData } = await supabase.auth.getSession();
@@ -155,7 +140,6 @@ export async function getCurrentProfile(): Promise<Profile | null> {
       email: user.email || "",
       full_name: user.user_metadata?.full_name || user.email?.split("@")[0] || "Member",
       role: "USER",
-      avatar_url: user.user_metadata?.avatar_url || "",
       created_at: user.created_at,
     };
   }
@@ -178,12 +162,11 @@ export async function signInWithEmail(email: string, password: string): Promise<
   const profiles = readLocal<Profile>("profiles");
   let existing = profiles.find((p) => p.email.toLowerCase() === email.toLowerCase());
   if (!existing) {
-    const role: UserRole = profiles.length === 0 ? "SUPER_ADMIN" : "USER";
+    const role: UserRole = profiles.length === 0 ? "ADMIN" : "USER";
     existing = await insertRow<Profile>("profiles", {
       email,
       full_name: email.split("@")[0],
       role,
-      avatar_url: "",
     });
   }
   localStorage.setItem(SESSION_KEY, JSON.stringify(existing));
@@ -203,52 +186,34 @@ export async function signUpWithEmail(
     });
     if (error) throw error;
     const profile = await getCurrentProfile();
-    if (!profile) {
-      return {
+    return (
+      profile || {
         id: uid(),
         email,
-        full_name: fullName,
+        full_name: fullName || email.split("@")[0],
         role: "USER",
-        avatar_url: "",
         created_at: new Date().toISOString(),
-      };
-    }
-    return profile;
+      }
+    );
   }
   const profiles = readLocal<Profile>("profiles");
-  const role: UserRole = profiles.length === 0 ? "SUPER_ADMIN" : "USER";
+  const role: UserRole = profiles.length === 0 ? "ADMIN" : "USER";
   const created = await insertRow<Profile>("profiles", {
     email,
     full_name: fullName || email.split("@")[0],
     role,
-    avatar_url: "",
   });
   localStorage.setItem(SESSION_KEY, JSON.stringify(created));
   return created;
 }
 
 export async function signInWithLocalRole(role: UserRole): Promise<Profile> {
-  const email =
-    role === "SUPER_ADMIN"
-      ? "superadmin@finclub.local"
-      : role === "CONTENT_ADMIN"
-        ? "editor@finclub.local"
-        : "member@finclub.local";
-  const name =
-    role === "SUPER_ADMIN"
-      ? "Super Admin"
-      : role === "CONTENT_ADMIN"
-        ? "Content Admin"
-        : "Club Member";
+  const email = role === "ADMIN" ? "admin@finclub.local" : "user@finclub.local";
+  const name = role === "ADMIN" ? "Admin" : "Member";
   const profiles = readLocal<Profile>("profiles");
   let user = profiles.find((p) => p.email === email);
   if (!user) {
-    user = await insertRow<Profile>("profiles", {
-      email,
-      full_name: name,
-      role,
-      avatar_url: "",
-    });
+    user = await insertRow<Profile>("profiles", { email, full_name: name, role });
   } else if (user.role !== role) {
     user = await updateRow<Profile>("profiles", user.id, { role });
   }
@@ -264,9 +229,9 @@ export async function signOutUser(): Promise<void> {
   localStorage.removeItem(SESSION_KEY);
 }
 
-// ── TABLE CRUD EXPORTS ───────────────────────────────────────────────
+// ── CRUD EXPORTS ─────────────────────────────────────────────────────
 export const api = {
-  // Profiles
+  // Profiles (Access Control)
   listProfiles: () => listTable<Profile>("profiles", "created_at", false),
   updateProfileRole: (id: string, role: UserRole) =>
     updateRow<Profile>("profiles", id, { role }),
@@ -291,7 +256,7 @@ export const api = {
   ): Promise<EventRegistration> => {
     const ticketCode = uid().replace(/-/g, "").slice(0, 16).toUpperCase();
     const qrCodeUrl = await generateQrDataUrl(ticketCode);
-    const created = await insertRow<EventRegistration>("event_registrations", {
+    return insertRow<EventRegistration>("event_registrations", {
       event_id: eventId,
       ticket_code: ticketCode,
       attendee_name: extracted.name,
@@ -302,7 +267,6 @@ export const api = {
       status: "registered",
       checked_in_at: null,
     });
-    return created;
   },
   toggleRegistrationCheckIn: (id: string, current: "registered" | "attended") =>
     updateRow<EventRegistration>("event_registrations", id, {
@@ -310,59 +274,19 @@ export const api = {
       checked_in_at: current === "attended" ? null : new Date().toISOString(),
     }),
 
-  // Projects
-  listProjects: () => listTable<ProjectRecord>("projects", "created_at", false),
-  createProject: (data: Omit<ProjectRecord, "id" | "created_at">) =>
-    insertRow<ProjectRecord>("projects", data),
-  updateProject: (id: string, data: Partial<ProjectRecord>) =>
-    updateRow<ProjectRecord>("projects", id, data),
-  deleteProject: (id: string) => deleteRow("projects", id),
+  // Quizzes
+  listQuizzes: () => listTable<QuizRecord>("quizzes", "created_at", false),
+  createQuiz: (data: Omit<QuizRecord, "id" | "created_at">) =>
+    insertRow<QuizRecord>("quizzes", data),
+  updateQuiz: (id: string, data: Partial<QuizRecord>) =>
+    updateRow<QuizRecord>("quizzes", id, data),
+  deleteQuiz: (id: string) => deleteRow("quizzes", id),
 
-  // Resources
-  listResources: () => listTable<ResourceRecord>("resources", "created_at", false),
-  createResource: (data: Omit<ResourceRecord, "id" | "created_at">) =>
-    insertRow<ResourceRecord>("resources", data),
-  updateResource: (id: string, data: Partial<ResourceRecord>) =>
-    updateRow<ResourceRecord>("resources", id, data),
-  deleteResource: (id: string) => deleteRow("resources", id),
-
-  // Blogs
-  listBlogs: () => listTable<BlogRecord>("blogs", "created_at", false),
-  createBlog: (data: Omit<BlogRecord, "id" | "created_at">) =>
-    insertRow<BlogRecord>("blogs", data),
-  updateBlog: (id: string, data: Partial<BlogRecord>) =>
-    updateRow<BlogRecord>("blogs", id, data),
-  deleteBlog: (id: string) => deleteRow("blogs", id),
-
-  // Achievements
-  listAchievements: () => listTable<AchievementRecord>("achievements", "sort_order", true),
-  createAchievement: (data: Omit<AchievementRecord, "id" | "created_at">) =>
-    insertRow<AchievementRecord>("achievements", data),
-  updateAchievement: (id: string, data: Partial<AchievementRecord>) =>
-    updateRow<AchievementRecord>("achievements", id, data),
-  deleteAchievement: (id: string) => deleteRow("achievements", id),
-
-  // Team
-  listTeam: () => listTable<TeamMemberRecord>("team_members", "sort_order", true),
-  createTeamMember: (data: Omit<TeamMemberRecord, "id" | "created_at">) =>
-    insertRow<TeamMemberRecord>("team_members", data),
-  updateTeamMember: (id: string, data: Partial<TeamMemberRecord>) =>
-    updateRow<TeamMemberRecord>("team_members", id, data),
-  deleteTeamMember: (id: string) => deleteRow("team_members", id),
-
-  // Alumni
-  listAlumni: () => listTable<AlumniRecord>("alumni", "created_at", false),
-  createAlumni: (data: Omit<AlumniRecord, "id" | "created_at">) =>
-    insertRow<AlumniRecord>("alumni", data),
-  updateAlumni: (id: string, data: Partial<AlumniRecord>) =>
-    updateRow<AlumniRecord>("alumni", id, data),
-  deleteAlumni: (id: string) => deleteRow("alumni", id),
-
-  // Contact Messages
-  listMessages: () => listTable<ContactMessageRecord>("contact_messages", "created_at", false),
-  submitMessage: (data: Omit<ContactMessageRecord, "id" | "created_at" | "status">) =>
-    insertRow<ContactMessageRecord>("contact_messages", { ...data, status: "new" }),
-  updateMessageStatus: (id: string, status: ContactMessageRecord["status"]) =>
-    updateRow<ContactMessageRecord>("contact_messages", id, { status }),
-  deleteMessage: (id: string) => deleteRow("contact_messages", id),
+  // News / Announcements
+  listAnnouncements: () => listTable<AnnouncementRecord>("announcements", "created_at", false),
+  createAnnouncement: (data: Omit<AnnouncementRecord, "id" | "created_at">) =>
+    insertRow<AnnouncementRecord>("announcements", data),
+  updateAnnouncement: (id: string, data: Partial<AnnouncementRecord>) =>
+    updateRow<AnnouncementRecord>("announcements", id, data),
+  deleteAnnouncement: (id: string) => deleteRow("announcements", id),
 };

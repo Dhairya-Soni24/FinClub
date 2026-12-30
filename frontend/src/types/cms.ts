@@ -1,11 +1,10 @@
-export type UserRole = "USER" | "CONTENT_ADMIN" | "SUPER_ADMIN";
+export type UserRole = "USER" | "ADMIN";
 
 export interface Profile {
   id: string;
   email: string;
   full_name: string;
   role: UserRole;
-  avatar_url: string;
   created_at: string;
 }
 
@@ -69,97 +68,30 @@ export interface EventRegistration {
   created_at: string;
 }
 
-export interface ProjectRecord {
-  id: string;
-  title: string;
-  category: string;
-  tech_stack: string[];
-  github_url: string;
-  live_url: string;
-  short_description: string;
-  full_description: string;
-  features: string[];
-  cover_url: string;
-  gallery_urls: string[];
-  is_published: boolean;
-  created_at: string;
+export interface QuizQuestion {
+  q: string;
+  a: string;
+  b: string;
+  c: string;
+  d: string;
+  correct: "a" | "b" | "c" | "d";
 }
 
-export interface ResourceRecord {
+export interface QuizRecord {
   id: string;
   title: string;
-  category: string;
-  type: "youtube" | "link";
-  url: string;
-  description: string;
-  thumbnail_url: string;
-  is_published: boolean;
-  created_at: string;
-}
-
-export interface BlogRecord {
-  id: string;
-  title: string;
-  slug: string;
   topic: string;
-  short_description: string;
-  content: string;
-  featured_image_url: string;
-  tags: string[];
-  author_name: string;
-  author_role: string;
-  status: "draft" | "published";
-  published_at?: string | null;
-  created_at: string;
-}
-
-export interface AchievementRecord {
-  id: string;
-  title: string;
-  subtitle: string;
-  date_label: string;
-  description: string;
-  badge_url: string;
-  sort_order: number;
+  questions: QuizQuestion[];
   is_published: boolean;
   created_at: string;
 }
 
-export interface TeamMemberRecord {
+export interface AnnouncementRecord {
   id: string;
-  name: string;
-  role: string;
-  department: string;
-  batch: string;
-  bio: string;
-  photo_url: string;
-  github_url: string;
-  linkedin_url: string;
-  website_url: string;
-  sort_order: number;
-  created_at: string;
-}
-
-export interface AlumniRecord {
-  id: string;
-  name: string;
-  role: string;
-  company: string;
-  batch: string;
-  department: string;
-  photo_url: string;
-  github_url: string;
-  linkedin_url: string;
-  website_url: string;
-  created_at: string;
-}
-
-export interface ContactMessageRecord {
-  id: string;
-  name: string;
-  email: string;
-  subject: string;
-  message: string;
-  status: "new" | "read" | "resolved";
+  title: string;
+  category: string;
+  body: string;
+  date_label: string;
+  is_published: boolean;
   created_at: string;
 }

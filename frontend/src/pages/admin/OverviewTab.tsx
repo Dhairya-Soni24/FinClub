@@ -1,63 +1,39 @@
 import {
   Activity,
-  BookOpen,
+  Brain,
   Calendar,
-  FileText,
-  FolderKanban,
-  MessageSquare,
+  Megaphone,
   ShieldCheck,
   Ticket,
-  Trophy,
-  Users,
 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import type { AdminTabId } from "../../config/adminModules";
 
 export function OverviewTab({ onJump }: { onJump: (tab: AdminTabId) => void }) {
-  const {
-    events,
-    registrations,
-    projects,
-    resources,
-    blogs,
-    achievements,
-    team,
-    alumni,
-    messages,
-    profiles,
-    isLiveSupabase,
-  } = useApp();
+  const { events, registrations, quizzes, announcements, profiles, isLiveSupabase } = useApp();
 
-  const verifiedAdmins = profiles.filter(
-    (p) => p.role === "CONTENT_ADMIN" || p.role === "SUPER_ADMIN"
-  ).length;
-  const unreadMessages = messages.filter((m) => m.status === "new").length;
+  const adminCount = profiles.filter((p) => p.role === "ADMIN").length;
 
   const stats: { label: string; value: number; icon: React.ElementType; tab: AdminTabId }[] = [
     { label: "Total Events", value: events.length, icon: Calendar, tab: "events" },
     { label: "Event Registrations", value: registrations.length, icon: Ticket, tab: "events" },
-    { label: "Projects", value: projects.length, icon: FolderKanban, tab: "projects" },
-    { label: "Resources", value: resources.length, icon: BookOpen, tab: "resources" },
-    { label: "Blogs & Articles", value: blogs.length, icon: FileText, tab: "blogs" },
-    { label: "Achievements", value: achievements.length, icon: Trophy, tab: "achievements" },
-    { label: "Team Members", value: team.length, icon: Users, tab: "team" },
-    { label: "Verified Admins", value: verifiedAdmins, icon: ShieldCheck, tab: "access" },
-    { label: "Alumni Profiles", value: alumni.length, icon: Users, tab: "alumni" },
-    { label: "New Inquiries", value: unreadMessages, icon: MessageSquare, tab: "messages" },
+    { label: "Quizzes", value: quizzes.length, icon: Brain, tab: "quiz" },
+    { label: "News & Announcements", value: announcements.length, icon: Megaphone, tab: "news" },
+    { label: "Admins", value: adminCount, icon: ShieldCheck, tab: "access" },
   ];
 
   return (
     <div className="space-y-6">
       <div className="card-panel flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-bold text-white">System Overview</h2>
+          <h2 className="font-display text-xl font-bold text-white">FinClub Overview</h2>
           <p className="text-xs text-slate-400">
-            Real-time database counts synced across the public site and Admin CMS.
+            Live counts for Events, Quizzes, News, and Admin access.
           </p>
         </div>
         <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300">
           <Activity className="h-3.5 w-3.5" />
-          {isLiveSupabase ? "System Operational · Supabase Live" : "Operational · Local DB Mode"}
+          {isLiveSupabase ? "Supabase Live" : "Local Browser DB Mode"}
         </div>
       </div>
 

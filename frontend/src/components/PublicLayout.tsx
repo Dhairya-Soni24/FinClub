@@ -7,13 +7,8 @@ import { SITE_NAME } from "../config/adminModules";
 const NAV_LINKS = [
   { to: "/", label: "Home" },
   { to: "/events", label: "Events" },
-  { to: "/projects", label: "Projects" },
-  { to: "/resources", label: "Resources" },
-  { to: "/blogs", label: "Blogs" },
-  { to: "/team", label: "Team" },
-  { to: "/achievements", label: "Achievements" },
-  { to: "/alumni", label: "Alumni" },
-  { to: "/contact", label: "Contact" },
+  { to: "/quiz", label: "Quiz" },
+  { to: "/news", label: "News" },
 ];
 
 export function PublicLayout() {
@@ -23,22 +18,26 @@ export function PublicLayout() {
   return (
     <div className="flex min-h-screen flex-col bg-[#0B1020] text-slate-100">
       <header className="sticky top-0 z-40 border-b border-[#25304D] bg-[#0B1020]/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5">
-            <img src="/logo.png" alt={SITE_NAME} className="h-9 w-9 rounded-lg bg-white p-1 object-contain" />
+            <img
+              src="/logo.png"
+              alt={SITE_NAME}
+              className="h-9 w-9 rounded-lg bg-white p-1 object-contain"
+            />
             <span className="font-display text-lg font-bold tracking-tight text-white">
               {SITE_NAME}
             </span>
           </Link>
 
-          <nav className="hidden items-center gap-1 lg:flex">
+          <nav className="hidden items-center gap-1 md:flex">
             {NAV_LINKS.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={item.to === "/"}
                 className={({ isActive }) =>
-                  `rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+                  `rounded-lg px-3.5 py-1.5 text-sm font-medium transition ${
                     isActive
                       ? "bg-[#D4AF37]/15 text-[#F2D57E]"
                       : "text-slate-300 hover:bg-slate-800/70 hover:text-white"
@@ -50,26 +49,20 @@ export function PublicLayout() {
             ))}
           </nav>
 
-          <div className="hidden items-center gap-2 lg:flex">
+          <div className="hidden items-center gap-2 md:flex">
             {isAdmin && (
               <Link to="/admin" className="btn-primary py-1.5">
                 <ShieldCheck className="h-4 w-4" />
-                Admin CMS
+                Admin Panel
               </Link>
             )}
-            {user ? (
-              <Link to={isAdmin ? "/admin" : "/signin"} className="btn-secondary py-1.5">
-                {user.full_name}
-              </Link>
-            ) : (
-              <Link to="/signin" className="btn-secondary py-1.5">
-                Sign In
-              </Link>
-            )}
+            <Link to={isAdmin ? "/admin" : "/signin"} className="btn-secondary py-1.5">
+              {user ? `${user.full_name} (${user.role})` : "Sign In"}
+            </Link>
           </div>
 
           <button
-            className="rounded-lg p-2 text-slate-300 hover:bg-slate-800 lg:hidden"
+            className="rounded-lg p-2 text-slate-300 hover:bg-slate-800 md:hidden"
             onClick={() => setMobileOpen((v) => !v)}
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -77,7 +70,7 @@ export function PublicLayout() {
         </div>
 
         {mobileOpen && (
-          <div className="border-t border-[#25304D] bg-[#0d1428] px-4 py-3 lg:hidden">
+          <div className="border-t border-[#25304D] bg-[#0d1428] px-4 py-3 md:hidden">
             <div className="flex flex-col gap-1">
               {NAV_LINKS.map((item) => (
                 <NavLink
@@ -101,7 +94,7 @@ export function PublicLayout() {
                     onClick={() => setMobileOpen(false)}
                     className="btn-primary flex-1"
                   >
-                    Admin CMS
+                    Admin Panel
                   </Link>
                 )}
                 <Link
@@ -117,15 +110,13 @@ export function PublicLayout() {
         )}
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
         <Outlet />
       </main>
 
-      <footer className="border-t border-[#25304D] bg-[#080c18] px-4 py-6 text-center text-xs text-slate-400">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 sm:flex-row">
-          <span>
-            © {new Date().getFullYear()} {SITE_NAME}. All content managed dynamically from CMS.
-          </span>
+      <footer className="border-t border-[#25304D] bg-[#080c18] px-4 py-5 text-center text-xs text-slate-400">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 sm:flex-row">
+          <span>© {new Date().getFullYear()} {SITE_NAME}</span>
           <span
             className={`rounded-full px-2.5 py-0.5 font-medium ${
               isLiveSupabase
@@ -133,7 +124,7 @@ export function PublicLayout() {
                 : "bg-amber-500/15 text-amber-300"
             }`}
           >
-            {isLiveSupabase ? "Supabase Live" : "Local Browser DB Mode (add .env for Supabase)"}
+            {isLiveSupabase ? "Supabase Live" : "Local Browser DB Mode"}
           </span>
         </div>
       </footer>

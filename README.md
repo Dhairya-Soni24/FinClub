@@ -1,44 +1,46 @@
-# FinClub — Dynamic Website & Admin Control Panel (CMS)
+# FinClub — Finance Club Member Portal & Admin Panel
 
-A dynamic, zero-hardcoding web portal and protected `/admin` CMS for **FinClub**, built with **React + TypeScript + Vite + Tailwind CSS + Lucide Icons** and backed by **Supabase (PostgreSQL + Auth + RLS)** and **Cloudinary**.
+Simple, dynamic web portal for **FinClub** built with **React + TypeScript + Vite + Tailwind CSS + Lucide Icons** and backed by **Supabase (PostgreSQL + Auth + RLS)**.
+
+## Roles (2 Roles Only)
+- **`ADMIN`** — Full access to `/admin` (manage Events + dynamic forms + QR check-in, Quizzes, News, and User Access Control).
+- **`USER`** — View & participate only (browse Events & register for QR tickets, play Quizzes, read News).
+
+## Pages
+- **Public Website:** `Home`, `Events`, `Quiz`, `News`, `Sign In`
+- **Protected `/admin` Panel:** `Overview`, `Manage Events`, `Manage Quizzes`, `Manage News`, `Access Control`
 
 ## Project Structure
 ```text
 FinClub/
-├── backend/                # Future Express/SMTP API or Supabase Edge Functions
+├── backend/                # Future backend services / edge functions
 ├── frontend/               # React + TypeScript + Vite + Tailwind CSS app
 │   ├── src/
-│   │   ├── components/     # Shared UI, PublicLayout, DynamicFormRenderer
-│   │   ├── config/         # adminModules.ts (enable/disable/rename sidebar tabs)
-│   │   ├── context/        # AppContext (global DB state + auth) & ToastContext
+│   │   ├── components/     # PublicLayout, DynamicFormRenderer, UI helpers
+│   │   ├── config/         # adminModules.ts
+│   │   ├── context/        # AppContext & ToastContext
 │   │   ├── lib/            # supabase.ts, api.ts, cloudinary.ts
-│   │   ├── pages/          # PublicPages, SignInPage, and admin/ CMS tabs
-│   │   └── types/          # TypeScript interfaces for all CMS tables
+│   │   ├── pages/          # PublicPages, SignInPage, admin/
+│   │   └── types/          # TypeScript types
 │   ├── .env.example
 │   ├── index.html
 │   ├── package.json
 │   └── vite.config.ts
 ├── public/
-│   └── logo.png            # Shared static assets (served via Vite publicDir)
+│   └── logo.png
 ├── supabase/
-│   └── schema.sql          # Full PostgreSQL schema (10 tables) + JSONB + RLS
+│   └── schema.sql          # Tables: profiles, events, event_registrations, quizzes, announcements
 ├── .gitignore
 └── README.md
 ```
 
-## Key Features
-- **Zero-hardcoding public site:** `Home`, `Events`, `Projects`, `Resources`, `Blogs`, `Team`, `Achievements`, `Alumni`, and `Contact` all read live from the shared `AppContext`.
-- **Protected `/admin` CMS:** Role-based access (`USER`, `CONTENT_ADMIN`, `SUPER_ADMIN`), persistent active tab in `localStorage`, mobile drawer navigation, and modular sidebar config (`frontend/src/config/adminModules.ts`).
-- **Dynamic Event Form Builder & QR Check-in:** Inline 13-field form builder stored as `form_fields` JSONB, dynamic public registration saving `custom_answers` JSONB + generating QR tickets, searchable check-in list, camera QR scanner (`html5-qrcode`), and CSV export.
-- **CMS Modules:** Overview analytics, Projects, Resources, Blogs (slug + live preview), Achievements (`sort_order`), Team, Alumni, Contact Inquiries, Access Control (`SUPER_ADMIN` only), Email Blast (HTML templates + preview + BCC batching), and Certificates Generator (templates, color picker, single & bulk PNG via `html2canvas`).
-
 ## Setup & Run Locally
-1. Copy `frontend/.env.example` to `frontend/.env` and add your Supabase (and optional Cloudinary) credentials.
-2. Run [`supabase/schema.sql`](supabase/schema.sql) in **Supabase Dashboard → SQL Editor**. (Update the `SUPER_ADMIN` email inside `handle_new_user()` first.)
-3. Start the frontend:
+1. Copy `frontend/.env.example` to `frontend/.env` and add your Supabase credentials.
+2. Run [`supabase/schema.sql`](supabase/schema.sql) in **Supabase Dashboard → SQL Editor**. (Update the `ADMIN` email inside `handle_new_user()` first.)
+3. Start the dev server:
    ```bash
    cd frontend
    npm install
    npm run dev
    ```
-   > **Note:** Even before adding Supabase credentials, the app runs smoothly in **Local Browser DB Mode** (using `localStorage`) with quick role-login buttons on `/signin` so you can test every CMS feature immediately.
+   > Without `.env` credentials, the app runs in **Local Browser DB Mode** (`localStorage`) with quick **`ADMIN`** and **`USER`** login buttons on `/signin`.
