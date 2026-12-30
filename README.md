@@ -1,47 +1,44 @@
-# FinClub — Finance Club Member Portal
+# FinClub — Dynamic Website & Admin Control Panel (CMS)
 
-Web portal for the Finance Club built with plain **HTML, CSS, JavaScript**, and **Supabase** (Authentication + PostgreSQL + Row Level Security).
-
-## Features
-- **Authentication:** Email/Password and Google OAuth via Supabase Auth
-- **Members (Admin):** Create member accounts, view, and remove members
-- **Events:** Upcoming & past events with summaries, create/edit/delete for admins
-- **Announcements:** Club updates categorized by tag
-- **Forum:** Member discussions with tags and likes
-- **Quizzes:** Interactive multiple-choice quizzes with create/edit/delete for admins
-- **Attendance (Admin):** Track event attendance and view summaries
+A dynamic, zero-hardcoding web portal and protected `/admin` CMS for **FinClub**, built with **React + TypeScript + Vite + Tailwind CSS + Lucide Icons** and backed by **Supabase (PostgreSQL + Auth + RLS)** and **Cloudinary**.
 
 ## Project Structure
 ```text
 FinClub/
-├── backend/                # Future backend services / edge functions
-├── frontend/
-│   ├── css/
-│   │   └── styles.css
-│   ├── js/
-│   │   ├── app.js          # UI logic & page rendering
-│   │   └── supabase.js     # Supabase client & CRUD helpers
-│   └── index.html          # Main application entry point
+├── backend/                # Future Express/SMTP API or Supabase Edge Functions
+├── frontend/               # React + TypeScript + Vite + Tailwind CSS app
+│   ├── src/
+│   │   ├── components/     # Shared UI, PublicLayout, DynamicFormRenderer
+│   │   ├── config/         # adminModules.ts (enable/disable/rename sidebar tabs)
+│   │   ├── context/        # AppContext (global DB state + auth) & ToastContext
+│   │   ├── lib/            # supabase.ts, api.ts, cloudinary.ts
+│   │   ├── pages/          # PublicPages, SignInPage, and admin/ CMS tabs
+│   │   └── types/          # TypeScript interfaces for all CMS tables
+│   ├── .env.example
+│   ├── index.html
+│   ├── package.json
+│   └── vite.config.ts
 ├── public/
-│   └── logo.png            # Static assets
+│   └── logo.png            # Shared static assets (served via Vite publicDir)
 ├── supabase/
-│   └── schema.sql          # Database tables & RLS policies
+│   └── schema.sql          # Full PostgreSQL schema (10 tables) + JSONB + RLS
 ├── .gitignore
 └── README.md
 ```
 
-## Supabase Setup
-1. Create a new project in the [Supabase Dashboard](https://supabase.com/dashboard).
-2. Open **SQL Editor → New query**, paste [`supabase/schema.sql`](supabase/schema.sql), update the email inside `is_admin()` to match your admin email, and run it.
-3. Update `ADMIN_EMAIL` in `frontend/js/app.js` to the same admin email.
-4. Copy your **Project URL** and **anon public key** from **Project Settings → API** into `frontend/js/supabase.js`.
-5. *(Optional)* Enable Google OAuth under **Authentication → Providers** and add your local/production URL under **Authentication → URL Configuration**.
+## Key Features
+- **Zero-hardcoding public site:** `Home`, `Events`, `Projects`, `Resources`, `Blogs`, `Team`, `Achievements`, `Alumni`, and `Contact` all read live from the shared `AppContext`.
+- **Protected `/admin` CMS:** Role-based access (`USER`, `CONTENT_ADMIN`, `SUPER_ADMIN`), persistent active tab in `localStorage`, mobile drawer navigation, and modular sidebar config (`frontend/src/config/adminModules.ts`).
+- **Dynamic Event Form Builder & QR Check-in:** Inline 13-field form builder stored as `form_fields` JSONB, dynamic public registration saving `custom_answers` JSONB + generating QR tickets, searchable check-in list, camera QR scanner (`html5-qrcode`), and CSV export.
+- **CMS Modules:** Overview analytics, Projects, Resources, Blogs (slug + live preview), Achievements (`sort_order`), Team, Alumni, Contact Inquiries, Access Control (`SUPER_ADMIN` only), Email Blast (HTML templates + preview + BCC batching), and Certificates Generator (templates, color picker, single & bulk PNG via `html2canvas`).
 
-## Run Locally
-Serve the repository root with any static server, then open `/frontend/` in your browser:
-
-```bash
-python -m http.server 8000
-```
-
-Visit: `http://localhost:8000/frontend/`
+## Setup & Run Locally
+1. Copy `frontend/.env.example` to `frontend/.env` and add your Supabase (and optional Cloudinary) credentials.
+2. Run [`supabase/schema.sql`](supabase/schema.sql) in **Supabase Dashboard → SQL Editor**. (Update the `SUPER_ADMIN` email inside `handle_new_user()` first.)
+3. Start the frontend:
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+   > **Note:** Even before adding Supabase credentials, the app runs smoothly in **Local Browser DB Mode** (using `localStorage`) with quick role-login buttons on `/signin` so you can test every CMS feature immediately.
