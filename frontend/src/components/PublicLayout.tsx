@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
-import { Menu, X, ShieldCheck } from "lucide-react";
+import { Menu, X, ShieldCheck, LogOut } from "lucide-react";
 import { useApp } from "../context/AppContext";
+import { useToast } from "../context/ToastContext";
 import { SITE_NAME } from "../config/adminModules";
 
 const NAV_LINKS = [
@@ -13,7 +14,14 @@ const NAV_LINKS = [
 
 export function PublicLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { user, isAdmin, isLiveSupabase } = useApp();
+  const { user, isAdmin, isLiveSupabase, logout } = useApp();
+  const { notify } = useToast();
+
+  const handleLogout = async () => {
+    await logout();
+    notify("Signed out.");
+    setMobileOpen(false);
+  };
 
   return (
     <div className="flex min-h-screen flex-col bg-[#0B1020] text-slate-100">
@@ -56,9 +64,24 @@ export function PublicLayout() {
                 Admin Panel
               </Link>
             )}
-            <Link to={isAdmin ? "/admin" : "/signin"} className="btn-secondary py-1.5">
-              {user ? `${user.full_name} (${user.role})` : "Sign In"}
-            </Link>
+            {user ? (
+              <>
+                <span className="rounded-lg border border-slate-700 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-200">
+                  {user.full_name} · {user.role}
+                </span>
+                <button
+                  onClick={handleLogout}
+                  className="btn-secondary py-1.5 text-xs"
+                  title="Sign Out"
+                >
+                  <LogOut className="h-3.5 w-3.5" /> Out
+                </button>
+              </>
+            ) : (
+              <Link to="/signin" className="btn-secondary py-1.5">
+                Sign In
+              </Link>
+            )}
           </div>
 
           <button
@@ -94,16 +117,22 @@ export function PublicLayout() {
                     onClick={() => setMobileOpen(false)}
                     className="btn-primary flex-1"
                   >
-                    Admin Panel
+                    <ShieldCheck className="h-4 w-4" /> Admin Panel
                   </Link>
                 )}
-                <Link
-                  to="/signin"
-                  onClick={() => setMobileOpen(false)}
-                  className="btn-secondary flex-1"
-                >
-                  {user ? user.full_name : "Sign In"}
-                </Link>
+                {user ? (
+                  <button onClick={handleLogout} className="btn-secondary flex-1">
+                    <LogOut className="h-3.5 w-3.5" /> Sign Out
+                  </button>
+                ) : (
+                  <Link
+                    to="/signin"
+                    onClick={() => setMobileOpen(false)}
+                    className="btn-secondary flex-1"
+                  >
+                    Sign In
+                  </Link>
+                )}
               </div>
             </div>
           </div>
