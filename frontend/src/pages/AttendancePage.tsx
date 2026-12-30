@@ -14,7 +14,6 @@ import {
   Mic,
   Presentation,
   Search,
-  Sparkles,
   TrendingUp,
   Trophy,
   UserCheck,
@@ -24,6 +23,12 @@ import {
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { AttendanceTab } from "./admin/ContentTabs";
+import {
+  formatAttendanceDate,
+  getTurnoutMeta,
+  useAnimatedNumber,
+  useAnimatedWidth,
+} from "../components/attendance/attendanceUtils";
 import type { EventRecord } from "../types/cms";
 
 type FilterStatus = "ALL" | "attended" | "missed";
@@ -53,102 +58,57 @@ function getCategoryMeta(category: string): {
   if (key.includes("workshop")) {
     return {
       icon: Presentation,
-      iconClass: "bg-sky-500/15 text-sky-300 border-sky-500/25",
-      badgeClass: "bg-sky-500/10 text-sky-300 border-sky-500/25",
+      iconClass: "border-sky-400/20 bg-sky-500/10 text-sky-300",
+      badgeClass: "border-sky-400/20 bg-sky-500/10 text-sky-300/90",
     };
   }
   if (key.includes("seminar") || key.includes("webinar") || key.includes("talk")) {
     return {
       icon: Mic,
-      iconClass: "bg-amber-500/15 text-[#F2D57E] border-[#D4AF37]/30",
-      badgeClass: "bg-[#D4AF37]/10 text-[#F2D57E] border-[#D4AF37]/30",
+      iconClass: "border-[#C8A85C]/25 bg-[#C8A85C]/10 text-[#E5CF95]",
+      badgeClass: "border-[#C8A85C]/25 bg-[#C8A85C]/10 text-[#E5CF95]",
     };
   }
   if (key.includes("competition") || key.includes("quiz") || key.includes("hackathon")) {
     return {
       icon: Trophy,
-      iconClass: "bg-rose-500/15 text-rose-300 border-rose-500/25",
-      badgeClass: "bg-rose-500/10 text-rose-300 border-rose-500/25",
+      iconClass: "border-rose-400/20 bg-rose-500/10 text-rose-300",
+      badgeClass: "border-rose-400/20 bg-rose-500/10 text-rose-300/90",
     };
   }
   if (key.includes("guest") || key.includes("lecture")) {
     return {
       icon: GraduationCap,
-      iconClass: "bg-violet-500/15 text-violet-300 border-violet-500/25",
-      badgeClass: "bg-violet-500/10 text-violet-300 border-violet-500/25",
+      iconClass: "border-violet-400/20 bg-violet-500/10 text-violet-300",
+      badgeClass: "border-violet-400/20 bg-violet-500/10 text-violet-300/90",
     };
   }
   if (key.includes("social") || key.includes("network") || key.includes("meetup")) {
     return {
       icon: Users,
-      iconClass: "bg-emerald-500/15 text-emerald-300 border-emerald-500/25",
-      badgeClass: "bg-emerald-500/10 text-emerald-300 border-emerald-500/25",
+      iconClass: "border-emerald-400/20 bg-emerald-500/10 text-emerald-300",
+      badgeClass: "border-emerald-400/20 bg-emerald-500/10 text-emerald-300/90",
     };
   }
   if (key.includes("panel") || key.includes("discussion")) {
     return {
       icon: BookOpen,
-      iconClass: "bg-indigo-500/15 text-indigo-300 border-indigo-500/25",
-      badgeClass: "bg-indigo-500/10 text-indigo-300 border-indigo-500/25",
+      iconClass: "border-indigo-400/20 bg-indigo-500/10 text-indigo-300",
+      badgeClass: "border-indigo-400/20 bg-indigo-500/10 text-indigo-300/90",
     };
   }
   return {
     icon: TrendingUp,
-    iconClass: "bg-[#D4AF37]/15 text-[#F2D57E] border-[#D4AF37]/30",
-    badgeClass: "bg-[#D4AF37]/10 text-[#F2D57E] border-[#D4AF37]/30",
+    iconClass: "border-[#C8A85C]/25 bg-[#C8A85C]/10 text-[#E5CF95]",
+    badgeClass: "border-[#C8A85C]/25 bg-[#C8A85C]/10 text-[#E5CF95]",
   };
 }
 
-function formatDisplayDate(raw: string): string {
-  if (!raw) return "Date TBD";
-  const parsed = new Date(raw.length === 10 ? `${raw}T00:00:00` : raw);
-  if (Number.isNaN(parsed.getTime())) return raw;
-  return parsed.toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
-
-function getStandingMeta(pct: number, total: number) {
-  if (total === 0) {
-    return {
-      label: "No records yet",
-      sub: "Attend FinClub sessions to start building your track record.",
-      stroke: "#475569",
-      textClass: "text-slate-300",
-      badgeClass: "border-slate-700 bg-slate-800/70 text-slate-300",
-      barClass: "bg-slate-600",
-    };
-  }
-  if (pct >= 80) {
-    return {
-      label: "Excellent Standing",
-      sub: "You're consistently showing up and leading the way.",
-      stroke: "#34d399",
-      textClass: "text-emerald-300",
-      badgeClass: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
-      barClass: "bg-gradient-to-r from-emerald-500 to-teal-300",
-    };
-  }
-  if (pct >= 60) {
-    return {
-      label: "On Track",
-      sub: "Great momentum — keep attending upcoming sessions to stay ahead.",
-      stroke: "#D4AF37",
-      textClass: "text-[#F2D57E]",
-      badgeClass: "border-[#D4AF37]/30 bg-[#D4AF37]/10 text-[#F2D57E]",
-      barClass: "bg-gradient-to-r from-[#D4AF37] to-[#F2D57E]",
-    };
-  }
-  return {
-    label: "Needs Attention",
-    sub: "Join the next few events to boost your attendance score.",
-    stroke: "#fb7185",
-    textClass: "text-rose-300",
-    badgeClass: "border-rose-500/30 bg-rose-500/10 text-rose-300",
-    barClass: "bg-gradient-to-r from-rose-500 to-amber-400",
-  };
+function getStandingCopy(pct: number, total: number): string {
+  if (total === 0) return "Attend FinClub sessions to begin tracking your participation rate.";
+  if (pct >= 80) return "Consistent presence across club sessions this semester.";
+  if (pct >= 60) return "Solid momentum — attend upcoming sessions to reach 80%+.";
+  return "Join the next few sessions to lift your attendance standing.";
 }
 
 function AttendanceProgressRing({
@@ -158,22 +118,24 @@ function AttendanceProgressRing({
   percentage: number;
   strokeColor: string;
 }) {
-  const size = 148;
-  const strokeWidth = 11;
+  const animatedPct = useAnimatedNumber(percentage, 520);
+  const animatedArc = useAnimatedWidth(percentage, 80);
+  const size = 120;
+  const strokeWidth = 9;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
-  const clamped = Math.max(0, Math.min(100, percentage));
-  const dashOffset = circumference - (clamped / 100) * circumference;
+  const dashOffset = circumference - (animatedArc / 100) * circumference;
 
   return (
     <div className="relative flex shrink-0 items-center justify-center">
-      <svg width={size} height={size} className="-rotate-90 drop-shadow-sm">
+      <div className="absolute inset-2 rounded-full bg-[#090E1C]/60 ring-1 ring-white/[0.04]" />
+      <svg width={size} height={size} className="relative -rotate-90">
         <circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="#1e293b"
+          stroke="rgba(148,163,184,0.12)"
           strokeWidth={strokeWidth}
         />
         <circle
@@ -186,23 +148,59 @@ function AttendanceProgressRing({
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={dashOffset}
-          style={{ transition: "stroke-dashoffset 700ms cubic-bezier(0.22, 1, 0.36, 1)" }}
+          style={{ transition: "stroke-dashoffset 700ms cubic-bezier(0.22, 1, 0.36, 1), stroke 350ms ease" }}
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="font-display text-3xl font-bold tracking-tight text-white">
-          {clamped}%
+        <span className="font-display text-[26px] font-bold leading-none tracking-tight text-white tabular-nums">
+          {animatedPct}
+          <span className="text-base font-semibold text-slate-400">%</span>
         </span>
-        <span className="mt-0.5 text-[11px] font-medium uppercase tracking-wider text-slate-400">
-          Rate
+        <span className="mt-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+          Attendance
         </span>
       </div>
     </div>
   );
 }
 
+function OverviewSkeleton() {
+  return (
+    <div className="space-y-6" aria-label="Loading attendance data">
+      <div className="rounded-2xl border border-white/[0.07] bg-[#0F1629]/80 p-7">
+        <div className="flex flex-col items-center gap-6 md:flex-row md:gap-9">
+          <div className="skeleton-shimmer h-36 w-36 shrink-0 rounded-full" />
+          <div className="w-full flex-1 space-y-3">
+            <div className="skeleton-shimmer h-5 w-32 rounded-full" />
+            <div className="skeleton-shimmer h-7 w-64 rounded-lg" />
+            <div className="skeleton-shimmer h-4 w-80 max-w-full rounded-lg" />
+            <div className="skeleton-shimmer mt-4 h-3 w-full rounded-full" />
+          </div>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="rounded-2xl border border-white/[0.07] bg-[#0F1629]/80 p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="skeleton-shimmer h-3.5 w-20 rounded" />
+              <div className="skeleton-shimmer h-8 w-8 rounded-lg" />
+            </div>
+            <div className="skeleton-shimmer h-8 w-14 rounded-lg" />
+            <div className="skeleton-shimmer h-3 w-24 rounded" />
+          </div>
+        ))}
+      </div>
+      <div className="space-y-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="skeleton-shimmer h-20 w-full rounded-2xl border border-white/[0.06]" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function AttendancePage() {
-  const { user, isAdmin, events, members, attendance, registrations } = useApp();
+  const { loading, user, isAdmin, events, members, attendance, registrations } = useApp();
   const [viewMode, setViewMode] = useState<ViewMode>("overview");
   const [statusFilter, setStatusFilter] = useState<FilterStatus>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
@@ -285,7 +283,6 @@ export function AttendancePage() {
       });
     });
 
-    // Include event registrations not yet captured in attendance sessions
     relevantRegs.forEach((reg) => {
       if (seenEventIds.has(reg.event_id)) return;
       const ev = eventsById.get(reg.event_id);
@@ -309,7 +306,6 @@ export function AttendancePage() {
     return result.sort((a, b) => (a.date < b.date ? 1 : -1));
   }, [activeMember, attendance, eventsById, isClubOverview, members.length, registrations, targetEmail]);
 
-  // Compute summary metrics from real records
   const stats = useMemo(() => {
     const total = entries.length;
     const attended = entries.filter((e) => e.status === "attended").length;
@@ -329,7 +325,17 @@ export function AttendancePage() {
     return { total, attended, missed, percentage };
   }, [entries, isClubOverview, members.length]);
 
-  const standing = getStandingMeta(stats.percentage, stats.total);
+  const animatedTotal = useAnimatedNumber(stats.total, 360);
+  const animatedAttended = useAnimatedNumber(stats.attended, 360);
+  const animatedMissed = useAnimatedNumber(stats.missed, 360);
+  const animatedRate = useAnimatedNumber(stats.percentage, 480);
+
+  const attendedPctTarget = stats.total ? (stats.attended / stats.total) * 100 : 0;
+  const missedPctTarget = stats.total ? (stats.missed / stats.total) * 100 : 0;
+  const attendedPctBar = useAnimatedWidth(attendedPctTarget, 90);
+  const missedPctBar = useAnimatedWidth(missedPctTarget, 90);
+
+  const standing = getTurnoutMeta(stats.percentage, stats.total);
 
   const filteredEntries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -343,36 +349,45 @@ export function AttendancePage() {
     });
   }, [entries, searchQuery, statusFilter]);
 
-  const attendedPctBar = stats.total ? (stats.attended / stats.total) * 100 : 0;
-  const missedPctBar = stats.total ? (stats.missed / stats.total) * 100 : 0;
-
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-4">
-      {/* Page Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#F2D57E]">
-            <Sparkles className="h-3 w-3" />
-            Student Participation
+    <div className="relative mx-auto max-w-5xl space-y-4 pb-8 animate-fade-up">
+      {/* Subtle ambient top lighting */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[360px] bg-[radial-gradient(ellipse_55%_45%_at_50%_-10%,rgba(200,168,92,0.08),transparent_70%)]"
+      />
+
+      {/* Refined Compact SaaS Header */}
+      <header className="flex flex-col gap-3 border-b border-white/[0.07] pb-3.5 sm:flex-row sm:items-end sm:justify-between sm:pb-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#C8A85C]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#C8A85C]" />
+            FinClub · Attendance
           </div>
-          <h1 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+          <h1 className="font-display text-[clamp(1.375rem,1.8vw,1.75rem)] font-bold leading-tight tracking-[-0.025em] text-white">
             My Attendance
           </h1>
-          <p className="mt-1.5 max-w-xl text-sm text-slate-400">
-            Track your FinClub event participation, attendance rate, and complete session history in one place.
+          <p className="max-w-xl text-xs leading-snug text-slate-400 sm:text-[13px]">
+            Track your participation rate, session history, and event check-ins across the semester.
           </p>
         </div>
 
-        {/* Admin View Switcher (keeps existing Mark Attendance functionality intact) */}
+        {/* Elevated Segmented Tab Switcher (Admin) */}
         {isAdmin && (
-          <div className="inline-flex w-full shrink-0 rounded-xl border border-[#25304D] bg-[#0e1424] p-1 sm:w-auto">
+          <div
+            role="tablist"
+            aria-label="Attendance view"
+            className="inline-flex w-full shrink-0 rounded-xl border border-white/[0.08] bg-[#080D1B] p-1 shadow-[0_1px_0_rgba(255,255,255,0.03)_inset] sm:w-auto"
+          >
             <button
               type="button"
+              role="tab"
+              aria-selected={viewMode === "overview"}
               onClick={() => setViewMode("overview")}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:flex-none ${
+              className={`relative flex flex-1 items-center justify-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 active:scale-[0.98] sm:flex-none ${
                 viewMode === "overview"
-                  ? "bg-[#D4AF37] text-[#0B1020] shadow-sm"
-                  : "text-slate-300 hover:text-white"
+                  ? "bg-gradient-to-b from-[#DFC583] to-[#C2A052] text-[#090E1C] shadow-[0_1px_0_rgba(255,255,255,0.35)_inset,0_6px_18px_-6px_rgba(200,168,92,0.5)]"
+                  : "text-slate-400 hover:bg-white/[0.04] hover:text-slate-100"
               }`}
             >
               <Award className="h-3.5 w-3.5" />
@@ -380,11 +395,13 @@ export function AttendancePage() {
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={viewMode === "manage"}
               onClick={() => setViewMode("manage")}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:flex-none ${
+              className={`relative flex flex-1 items-center justify-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 active:scale-[0.98] sm:flex-none ${
                 viewMode === "manage"
-                  ? "bg-[#D4AF37] text-[#0B1020] shadow-sm"
-                  : "text-slate-300 hover:text-white"
+                  ? "bg-gradient-to-b from-[#DFC583] to-[#C2A052] text-[#090E1C] shadow-[0_1px_0_rgba(255,255,255,0.35)_inset,0_6px_18px_-6px_rgba(200,168,92,0.5)]"
+                  : "text-slate-400 hover:bg-white/[0.04] hover:text-slate-100"
               }`}
             >
               <ClipboardCheck className="h-3.5 w-3.5" />
@@ -392,38 +409,42 @@ export function AttendancePage() {
             </button>
           </div>
         )}
-      </div>
+      </header>
 
       {viewMode === "manage" && isAdmin ? (
-        <AttendanceTab />
+        <div key="manage" className="animate-fade-up">
+          <AttendanceTab />
+        </div>
+      ) : loading ? (
+        <OverviewSkeleton />
       ) : (
-        <>
-          {/* Optional Admin Preview Selector when viewing members' attendance */}
+        <div key="overview" className="space-y-3.5 animate-fade-up sm:space-y-4">
+          {/* Subtle Admin Profile Switcher */}
           {isAdmin && members.length > 0 && (
-            <div className="flex flex-col gap-3 rounded-2xl border border-[#25304D] bg-[#121829]/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-2.5 rounded-2xl border border-white/[0.07] bg-[#0F1629]/85 px-3.5 py-2 shadow-[0_1px_0_rgba(255,255,255,0.03)_inset] sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2.5 text-xs text-slate-300">
-                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#D4AF37]/15 text-[#F2D57E]">
+                <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-[#C8A85C]/25 bg-[#C8A85C]/10 text-[#E5CF95]">
                   <UserCheck className="h-3.5 w-3.5" />
                 </div>
-                <span>
+                <span className="leading-snug">
                   {activeMember ? (
                     <>
-                      Viewing attendance for{" "}
+                      Viewing profile:{" "}
                       <strong className="font-semibold text-white">{activeMember.name}</strong>
                       {activeMember.email && (
-                        <span className="text-slate-400"> ({activeMember.email})</span>
+                        <span className="text-slate-400"> · {activeMember.email}</span>
                       )}
                     </>
                   ) : (
                     <>
-                      Showing <strong className="font-semibold text-white">all recorded sessions</strong>
-                      <span className="text-slate-400"> — select a member to view individual status</span>
+                      Viewing <strong className="font-semibold text-white">all recorded sessions</strong>
+                      <span className="text-slate-400"> — choose a member to inspect individual status</span>
                     </>
                   )}
                 </span>
               </div>
               <select
-                className="input-base py-1.5 text-xs sm:w-56"
+                className="w-full rounded-xl border border-white/[0.09] bg-[#090E1C] px-3 py-1.5 text-xs text-slate-200 transition focus:border-[#C8A85C]/60 focus:outline-none focus:ring-2 focus:ring-[#C8A85C]/20 sm:w-56"
                 value={selectedMemberId}
                 onChange={(e) => setSelectedMemberId(e.target.value)}
                 aria-label="Filter attendance by member"
@@ -441,70 +462,76 @@ export function AttendancePage() {
             </div>
           )}
 
-          {/* Hero Attendance Progress Card */}
-          <section className="relative overflow-hidden rounded-3xl border border-[#25304D] bg-gradient-to-br from-[#172038] via-[#121829] to-[#0d1324] p-6 shadow-xl shadow-black/25 sm:p-8">
-            <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-[#D4AF37]/10 blur-3xl" />
-            <div className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-emerald-500/5 blur-3xl" />
-
-            <div className="relative flex flex-col items-center gap-6 md:flex-row md:gap-8">
+          {/* Hero Progress Analytics Card */}
+          <section className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-br from-[#141D35] via-[#10182C] to-[#0C1222] px-5 py-4 shadow-[0_1px_0_rgba(255,255,255,0.05)_inset,0_24px_48px_-24px_rgba(0,0,0,0.85)] sm:px-6 sm:py-[clamp(1rem,2vh,1.375rem)]">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgba(200,168,92,0.10),transparent_68%)]"
+            />
+            <div className="relative flex flex-col items-center gap-4 md:flex-row md:gap-7">
               <AttendanceProgressRing
                 percentage={stats.percentage}
                 strokeColor={standing.stroke}
               />
 
-              <div className="flex-1 space-y-4 text-center md:text-left">
-                <div className="space-y-2">
+              <div className="w-full flex-1 space-y-3 text-center md:text-left">
+                <div className="space-y-1">
                   <span
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${standing.badgeClass}`}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-wide transition-colors duration-300 ${standing.badgeClass}`}
                   >
-                    <Award className="h-3.5 w-3.5" />
+                    <span className={`h-1.5 w-1.5 rounded-full ${standing.dotClass}`} />
                     {standing.label}
                   </span>
-                  <h2 className="font-display text-xl font-bold text-white sm:text-2xl">
-                    {isClubOverview ? "Average Session Turnout" : "Your Participation Overview"}
+                  <h2 className="font-display text-[clamp(1.125rem,1.4vw,1.375rem)] font-semibold tracking-tight text-white">
+                    {isClubOverview ? "Average Session Turnout" : "Participation Overview"}
                   </h2>
-                  <p className="text-sm text-slate-400">{standing.sub}</p>
+                  <p className="text-xs text-slate-400 sm:text-[13px]">
+                    {getStandingCopy(stats.percentage, stats.total)}
+                  </p>
                 </div>
 
-                {/* Segmented visual progress bar */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-xs font-medium">
-                    <span className="flex items-center gap-1.5 text-emerald-300">
-                      <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                      {isClubOverview ? "Sessions with Check-ins" : "Attended"}: {stats.attended}
+                {/* Segmented Progress Bar with 75% Benchmark Marker */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs font-medium tabular-nums">
+                    <span className="inline-flex items-center gap-1.5 text-emerald-300/95">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                      {isClubOverview ? "Active Sessions" : "Attended"}: {animatedAttended}
                     </span>
-                    <span className="flex items-center gap-1.5 text-rose-300">
-                      <span className="h-2 w-2 rounded-full bg-rose-400" />
-                      {isClubOverview ? "Zero Turnout" : "Missed"}: {stats.missed}
+                    <span className="inline-flex items-center gap-1.5 text-rose-300/95">
+                      <span className="h-1.5 w-1.5 rounded-full bg-rose-400" />
+                      {isClubOverview ? "Zero Turnout" : "Missed"}: {animatedMissed}
                     </span>
                   </div>
-                  <div className="flex h-3 w-full overflow-hidden rounded-full bg-slate-800/90 p-0.5 ring-1 ring-inset ring-white/5">
-                    {stats.total > 0 ? (
+                  <div className="relative flex h-2 w-full overflow-hidden rounded-full bg-[#090E1C] ring-1 ring-inset ring-white/[0.06]">
+                    {stats.total > 0 && (
                       <>
                         {stats.attended > 0 && (
                           <div
-                            className={`h-full rounded-l-full transition-all duration-700 ease-out ${
-                              stats.missed === 0 ? "rounded-r-full" : ""
+                            className={`h-full transition-all duration-700 ease-out ${
+                              stats.missed === 0 ? "rounded-full" : "rounded-l-full"
                             } ${standing.barClass}`}
                             style={{ width: `${attendedPctBar}%` }}
                           />
                         )}
                         {stats.missed > 0 && (
                           <div
-                            className={`h-full bg-rose-500/75 transition-all duration-700 ease-out ${
-                              stats.attended === 0 ? "rounded-l-full rounded-r-full" : "rounded-r-full"
+                            className={`h-full bg-rose-500/60 transition-all duration-700 ease-out ${
+                              stats.attended === 0 ? "rounded-full" : "rounded-r-full"
                             }`}
                             style={{ width: `${missedPctBar}%` }}
                           />
                         )}
                       </>
-                    ) : (
-                      <div className="h-full w-0 rounded-full" />
                     )}
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-y-0 left-3/4 w-px bg-white/30"
+                      title="75% benchmark"
+                    />
                   </div>
-                  <div className="flex items-center justify-between text-[11px] text-slate-500">
+                  <div className="flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
                     <span>0%</span>
-                    <span>Target benchmark: 75%</span>
+                    <span>75% benchmark</span>
                     <span>100%</span>
                   </div>
                 </div>
@@ -512,77 +539,83 @@ export function AttendancePage() {
             </div>
           </section>
 
-          {/* 4 Summary Stat Cards */}
-          <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            <div className="group rounded-2xl border border-[#25304D] bg-[#121829]/90 p-5 shadow-lg shadow-black/20 transition duration-200 hover:-translate-y-0.5 hover:border-[#D4AF37]/40 hover:bg-[#151d32]">
-              <div className="flex items-center justify-between">
+          {/* 4 Animated Summary Stat Cards */}
+          <section className="grid grid-cols-2 gap-3 sm:gap-3.5 lg:grid-cols-4">
+            <div className="group rounded-2xl border border-white/[0.07] bg-gradient-to-b from-[#131C33] to-[#0F1629] p-3.5 shadow-[0_1px_0_rgba(255,255,255,0.04)_inset,0_14px_30px_-20px_rgba(0,0,0,0.8)] transition-all duration-200 hover:-translate-y-0.5 hover:border-white/[0.14] sm:p-4">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-slate-400">Total Events</span>
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/15 text-sky-300 transition group-hover:scale-105">
-                  <Calendar className="h-4 w-4" />
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-sky-400/15 bg-sky-500/10 text-sky-300 transition-transform duration-200 group-hover:scale-105">
+                  <Calendar className="h-3.5 w-3.5" />
                 </div>
               </div>
-              <div className="mt-3 font-display text-3xl font-bold text-white">{stats.total}</div>
+              <div className="mt-2.5 font-display text-[clamp(1.5rem,1.9vw,1.75rem)] font-bold leading-none tracking-tight text-white tabular-nums">
+                {animatedTotal}
+              </div>
               <div className="mt-1 text-[11px] text-slate-500">Recorded sessions</div>
             </div>
 
-            <div className="group rounded-2xl border border-[#25304D] bg-[#121829]/90 p-5 shadow-lg shadow-black/20 transition duration-200 hover:-translate-y-0.5 hover:border-emerald-500/40 hover:bg-[#151d32]">
-              <div className="flex items-center justify-between">
+            <div className="group rounded-2xl border border-white/[0.07] bg-gradient-to-b from-[#131C33] to-[#0F1629] p-3.5 shadow-[0_1px_0_rgba(255,255,255,0.04)_inset,0_14px_30px_-20px_rgba(0,0,0,0.8)] transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-400/25 sm:p-4">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-slate-400">
                   {isClubOverview ? "Active Sessions" : "Events Attended"}
                 </span>
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-300 transition group-hover:scale-105">
-                  <CalendarCheck2 className="h-4 w-4" />
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-emerald-400/15 bg-emerald-500/10 text-emerald-300 transition-transform duration-200 group-hover:scale-105">
+                  <CalendarCheck2 className="h-3.5 w-3.5" />
                 </div>
               </div>
-              <div className="mt-3 font-display text-3xl font-bold text-emerald-300">
-                {stats.attended}
+              <div className="mt-2.5 font-display text-[clamp(1.5rem,1.9vw,1.75rem)] font-bold leading-none tracking-tight text-emerald-300 tabular-nums">
+                {animatedAttended}
               </div>
               <div className="mt-1 text-[11px] text-slate-500">
-                {isClubOverview ? "With attendees checked in" : "Marked present"}
+                {isClubOverview ? "With check-ins logged" : "Marked present"}
               </div>
             </div>
 
-            <div className="group rounded-2xl border border-[#25304D] bg-[#121829]/90 p-5 shadow-lg shadow-black/20 transition duration-200 hover:-translate-y-0.5 hover:border-rose-500/40 hover:bg-[#151d32]">
-              <div className="flex items-center justify-between">
+            <div className="group rounded-2xl border border-white/[0.07] bg-gradient-to-b from-[#131C33] to-[#0F1629] p-3.5 shadow-[0_1px_0_rgba(255,255,255,0.04)_inset,0_14px_30px_-20px_rgba(0,0,0,0.8)] transition-all duration-200 hover:-translate-y-0.5 hover:border-rose-400/25 sm:p-4">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-slate-400">
-                  {isClubOverview ? "No Check-ins" : "Events Missed"}
+                  {isClubOverview ? "Zero Turnout" : "Events Missed"}
                 </span>
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-500/15 text-rose-300 transition group-hover:scale-105">
-                  <CalendarX2 className="h-4 w-4" />
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-rose-400/15 bg-rose-500/10 text-rose-300 transition-transform duration-200 group-hover:scale-105">
+                  <CalendarX2 className="h-3.5 w-3.5" />
                 </div>
               </div>
-              <div className="mt-3 font-display text-3xl font-bold text-rose-300">
-                {stats.missed}
+              <div className="mt-2.5 font-display text-[clamp(1.5rem,1.9vw,1.75rem)] font-bold leading-none tracking-tight text-rose-300 tabular-nums">
+                {animatedMissed}
               </div>
               <div className="mt-1 text-[11px] text-slate-500">
-                {isClubOverview ? "0 members marked" : "Absent sessions"}
+                {isClubOverview ? "No members marked" : "Absent sessions"}
               </div>
             </div>
 
-            <div className="group rounded-2xl border border-[#25304D] bg-[#121829]/90 p-5 shadow-lg shadow-black/20 transition duration-200 hover:-translate-y-0.5 hover:border-[#D4AF37]/50 hover:bg-[#151d32]">
-              <div className="flex items-center justify-between">
+            <div className="group rounded-2xl border border-white/[0.07] bg-gradient-to-b from-[#131C33] to-[#0F1629] p-3.5 shadow-[0_1px_0_rgba(255,255,255,0.04)_inset,0_14px_30px_-20px_rgba(0,0,0,0.8)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#C8A85C]/30 sm:p-4">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-slate-400">Attendance Rate</span>
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#D4AF37]/15 text-[#F2D57E] transition group-hover:scale-105">
-                  <TrendingUp className="h-4 w-4" />
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#C8A85C]/20 bg-[#C8A85C]/10 text-[#E5CF95] transition-transform duration-200 group-hover:scale-105">
+                  <TrendingUp className="h-3.5 w-3.5" />
                 </div>
               </div>
-              <div className={`mt-3 font-display text-3xl font-bold ${standing.textClass}`}>
-                {stats.percentage}%
+              <div
+                className={`mt-2.5 font-display text-[clamp(1.5rem,1.9vw,1.75rem)] font-bold leading-none tracking-tight tabular-nums transition-colors duration-300 ${standing.textClass}`}
+              >
+                {animatedRate}%
               </div>
               <div className="mt-1 text-[11px] text-slate-500">
-                {stats.total === 0 ? "Waiting for sessions" : standing.label}
+                {stats.total === 0 ? "Awaiting sessions" : standing.label}
               </div>
             </div>
           </section>
 
           {/* Attendance History Section */}
-          <section className="space-y-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <section className="space-y-3 pt-0.5">
+            <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <h2 className="font-display text-xl font-bold text-white">Attendance History</h2>
+                <h2 className="font-display text-lg font-semibold tracking-tight text-white">
+                  Attendance History
+                </h2>
                 <p className="text-xs text-slate-400">
                   {entries.length === 0
-                    ? "Your past and recorded club events will appear here."
+                    ? "Past and recorded FinClub sessions will appear here."
                     : `Showing ${filteredEntries.length} of ${entries.length} event${
                         entries.length === 1 ? "" : "s"
                       }`}
@@ -591,8 +624,7 @@ export function AttendancePage() {
             </div>
 
             {/* Filters & Search Toolbar */}
-            <div className="flex flex-col gap-3 rounded-2xl border border-[#25304D] bg-[#121829]/80 p-3 shadow-md shadow-black/15 md:flex-row md:items-center md:justify-between">
-              {/* Filter Pills */}
+            <div className="flex flex-col gap-2.5 rounded-2xl border border-white/[0.07] bg-[#0F1629]/90 p-2.5 shadow-[0_1px_0_rgba(255,255,255,0.03)_inset] md:flex-row md:items-center md:justify-between">
               <div className="flex flex-wrap gap-1.5">
                 {(
                   [
@@ -604,29 +636,25 @@ export function AttendancePage() {
                   const active = statusFilter === tab.key;
                   const activeStyle =
                     tab.key === "attended"
-                      ? "bg-emerald-500/20 text-emerald-200 border-emerald-500/40"
+                      ? "border-emerald-400/35 bg-emerald-500/15 text-emerald-200"
                       : tab.key === "missed"
-                      ? "bg-rose-500/20 text-rose-200 border-rose-500/40"
-                      : "bg-[#D4AF37] text-[#0B1020] border-[#D4AF37]";
+                      ? "border-rose-400/35 bg-rose-500/15 text-rose-200"
+                      : "border-[#C8A85C]/50 bg-[#C8A85C]/15 text-[#E5CF95]";
                   return (
                     <button
                       key={tab.key}
                       type="button"
                       onClick={() => setStatusFilter(tab.key)}
-                      className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+                      className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all duration-150 active:scale-[0.98] ${
                         active
                           ? activeStyle
-                          : "border-slate-700/80 bg-[#0d1428] text-slate-300 hover:border-slate-600 hover:text-white"
+                          : "border-white/[0.07] bg-[#090E1C]/80 text-slate-400 hover:border-white/[0.15] hover:text-slate-100"
                       }`}
                     >
                       <span>{tab.label}</span>
                       <span
-                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${
-                          active
-                            ? tab.key === "ALL"
-                              ? "bg-[#0B1020]/20 text-[#0B1020]"
-                              : "bg-black/25 text-white"
-                            : "bg-slate-800 text-slate-400"
+                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none tabular-nums ${
+                          active ? "bg-white/10 text-white" : "bg-white/[0.05] text-slate-400"
                         }`}
                       >
                         {tab.count}
@@ -636,21 +664,20 @@ export function AttendancePage() {
                 })}
               </div>
 
-              {/* Search Input */}
               <div className="relative w-full md:w-72">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search events by name…"
-                  className="input-base py-2 pl-9 pr-9"
+                  className="w-full rounded-xl border border-white/[0.09] bg-[#090E1C] py-1.5 pl-9 pr-9 text-xs text-slate-100 placeholder-slate-500 transition focus:border-[#C8A85C]/60 focus:outline-none focus:ring-2 focus:ring-[#C8A85C]/20"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery("")}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-0.5 text-slate-400 transition hover:bg-slate-800 hover:text-white"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-0.5 text-slate-400 transition hover:bg-white/[0.08] hover:text-white"
                     aria-label="Clear search"
                   >
                     <X className="h-3.5 w-3.5" />
@@ -661,43 +688,46 @@ export function AttendancePage() {
 
             {/* Event Attendance Cards / Empty States */}
             {entries.length === 0 ? (
-              <div className="rounded-3xl border border-dashed border-[#25304D] bg-gradient-to-b from-[#121829]/80 to-[#0d1428]/60 px-6 py-14 text-center">
-                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-[#D4AF37]/25 bg-[#D4AF37]/10 text-[#F2D57E]">
-                  <CalendarCheck2 className="h-8 w-8" />
+              <div className="rounded-2xl border border-dashed border-white/[0.12] bg-[#0F1629]/70 px-6 py-14 text-center">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#C8A85C]/25 bg-[#C8A85C]/10 text-[#E5CF95]">
+                  <CalendarCheck2 className="h-7 w-7" />
                 </div>
-                <h3 className="mt-5 font-display text-xl font-bold text-white">
+                <h3 className="mt-5 font-display text-lg font-semibold text-white">
                   No Attendance History Yet
                 </h3>
-                <p className="mx-auto mt-2 max-w-md text-sm text-slate-400">
-                  Once events are completed and attendance is recorded, every session you attended or missed will show up right here.
+                <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-400">
+                  Once events are completed and attendance is recorded, every session you attended or missed will appear here.
                 </p>
                 <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                  <Link to="/events" className="btn-primary">
-                    <Calendar className="h-4 w-4" />
+                  <Link
+                    to="/events"
+                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-b from-[#DFC583] to-[#C2A052] px-4 py-2 text-xs font-semibold text-[#090E1C] shadow-[0_1px_0_rgba(255,255,255,0.35)_inset,0_8px_22px_-8px_rgba(200,168,92,0.5)] transition hover:from-[#EAD69F] hover:to-[#CBA85A] active:scale-[0.98]"
+                  >
+                    <Calendar className="h-3.5 w-3.5" />
                     Explore Events
                   </Link>
                   {isAdmin && (
                     <button
                       type="button"
                       onClick={() => setViewMode("manage")}
-                      className="btn-secondary"
+                      className="inline-flex items-center gap-2 rounded-xl border border-white/[0.10] bg-white/[0.04] px-4 py-2 text-xs font-semibold text-slate-200 transition hover:border-white/[0.18] hover:bg-white/[0.08]"
                     >
-                      <ClipboardCheck className="h-4 w-4" />
+                      <ClipboardCheck className="h-3.5 w-3.5" />
                       Mark First Session
                     </button>
                   )}
                 </div>
               </div>
             ) : filteredEntries.length === 0 ? (
-              <div className="rounded-3xl border border-dashed border-[#25304D] bg-[#121829]/60 px-6 py-12 text-center">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-800/80 text-slate-400">
-                  <Search className="h-6 w-6" />
+              <div className="rounded-2xl border border-dashed border-white/[0.12] bg-[#0F1629]/60 px-6 py-12 text-center animate-pop-in">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white/[0.05] text-slate-400">
+                  <Search className="h-5 w-5" />
                 </div>
-                <h3 className="mt-4 font-display text-lg font-semibold text-white">
+                <h3 className="mt-4 font-display text-base font-semibold text-white">
                   No matching events
                 </h3>
                 <p className="mx-auto mt-1 max-w-sm text-xs text-slate-400">
-                  Try adjusting your search term or switching to a different status filter.
+                  Try adjusting your search query or switching status filters.
                 </p>
                 <button
                   type="button"
@@ -705,13 +735,13 @@ export function AttendancePage() {
                     setStatusFilter("ALL");
                     setSearchQuery("");
                   }}
-                  className="btn-secondary mt-5 py-1.5 text-xs"
+                  className="mt-5 inline-flex items-center gap-1.5 rounded-xl border border-white/[0.10] bg-white/[0.04] px-3.5 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-white/[0.18] hover:bg-white/[0.08]"
                 >
                   Reset Filters
                 </button>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {filteredEntries.map((entry) => {
                   const catMeta = getCategoryMeta(entry.category);
                   const CatIcon = catMeta.icon;
@@ -724,48 +754,46 @@ export function AttendancePage() {
                   return (
                     <article
                       key={entry.id}
-                      className="group relative overflow-hidden rounded-2xl border border-[#25304D] bg-[#121829]/90 p-4 shadow-lg shadow-black/15 transition duration-200 hover:-translate-y-0.5 hover:border-slate-600/80 hover:bg-[#161e33] sm:p-5"
+                      className="group relative overflow-hidden rounded-2xl border border-white/[0.07] bg-gradient-to-b from-[#131C33] to-[#0F1629] p-3.5 shadow-[0_1px_0_rgba(255,255,255,0.035)_inset,0_12px_28px_-22px_rgba(0,0,0,0.85)] transition-all duration-200 hover:-translate-y-0.5 hover:border-white/[0.14] hover:from-[#16203A] hover:to-[#11192E] sm:px-4 sm:py-3.5"
                     >
-                      {/* Subtle left status stripe */}
                       <div
-                        className={`absolute inset-y-0 left-0 w-1 transition-all ${
-                          isAttended ? "bg-emerald-400" : "bg-rose-400"
+                        className={`absolute inset-y-2.5 left-0 w-[3px] rounded-r-full transition-opacity ${
+                          isAttended ? "bg-emerald-400/80" : "bg-rose-400/75"
                         }`}
                       />
 
-                      <div className="flex flex-col gap-4 pl-2 sm:flex-row sm:items-center sm:justify-between">
-                        {/* Event Visual + Info */}
-                        <div className="flex min-w-0 items-start gap-3.5 sm:items-center sm:gap-4">
+                      <div className="flex flex-col gap-3 pl-2.5 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-3.5">
                           {entry.bannerUrl ? (
                             <img
                               src={entry.bannerUrl}
                               alt={entry.eventTitle}
-                              className="h-12 w-12 shrink-0 rounded-xl border border-[#25304D] object-cover sm:h-14 sm:w-14"
+                              className="h-10 w-10 shrink-0 rounded-xl border border-white/[0.08] object-cover"
                             />
                           ) : (
                             <div
-                              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border transition group-hover:scale-105 sm:h-14 sm:w-14 ${catMeta.iconClass}`}
+                              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-transform duration-200 group-hover:scale-105 ${catMeta.iconClass}`}
                             >
-                              <CatIcon className="h-5 w-5 sm:h-6 sm:w-6" />
+                              <CatIcon className="h-[18px] w-[18px]" />
                             </div>
                           )}
 
-                          <div className="min-w-0 space-y-1.5">
+                          <div className="min-w-0 space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <h3 className="truncate font-display text-base font-semibold text-white sm:text-lg">
+                              <h3 className="truncate font-display text-[15px] font-semibold tracking-tight text-white sm:text-base">
                                 {entry.eventTitle}
                               </h3>
                               <span
-                                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${catMeta.badgeClass}`}
+                                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold tracking-wide ${catMeta.badgeClass}`}
                               >
                                 {entry.category}
                               </span>
                             </div>
 
-                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400 tabular-nums">
                               <span className="inline-flex items-center gap-1.5">
                                 <Calendar className="h-3.5 w-3.5 text-slate-500" />
-                                {formatDisplayDate(entry.date)}
+                                {formatAttendanceDate(entry.date)}
                               </span>
                               {entry.time && (
                                 <span className="inline-flex items-center gap-1.5">
@@ -783,13 +811,12 @@ export function AttendancePage() {
                           </div>
                         </div>
 
-                        {/* Status Badge + Optional Turnout */}
-                        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-800/80 pt-3 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
+                        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-white/[0.06] pt-3 sm:flex-col sm:items-end sm:gap-1.5 sm:border-t-0 sm:pt-0">
                           <span
                             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${
                               isAttended
-                                ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
-                                : "border-rose-500/30 bg-rose-500/15 text-rose-300"
+                                ? "border-emerald-400/25 bg-emerald-500/10 text-emerald-300"
+                                : "border-rose-400/25 bg-rose-500/10 text-rose-300"
                             }`}
                           >
                             {isAttended ? (
@@ -801,7 +828,7 @@ export function AttendancePage() {
                           </span>
 
                           {isClubOverview && entry.source === "session" && (
-                            <span className="text-[11px] font-medium text-slate-400">
+                            <span className="text-[11px] font-medium text-slate-400 tabular-nums">
                               {entry.presentCount ?? 0}/{entry.totalMembers ?? 0} present ({turnoutPct}%)
                             </span>
                           )}
@@ -813,7 +840,7 @@ export function AttendancePage() {
               </div>
             )}
           </section>
-        </>
+        </div>
       )}
     </div>
   );
