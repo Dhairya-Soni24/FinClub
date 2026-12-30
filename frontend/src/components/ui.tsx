@@ -18,13 +18,23 @@ export function Modal({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div
         className={`flex max-h-[90vh] w-full ${maxWidth} flex-col rounded-2xl border border-[#25304D] bg-[#121829] shadow-2xl`}
       >
         <div className="flex items-center justify-between border-b border-[#25304D] px-5 py-4">
           <h3 className="font-display text-lg font-semibold text-white">{title}</h3>
           <button
+            type="button"
+            aria-label="Close modal"
             onClick={onClose}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
           >

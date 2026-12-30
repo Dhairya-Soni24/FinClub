@@ -53,6 +53,8 @@ export interface EventRecord {
   status: EventStatus;
   event_date: string;
   event_time: string;
+  start_time?: string;
+  end_time?: string;
   location: string;
   max_capacity: number;
   tags: string[];

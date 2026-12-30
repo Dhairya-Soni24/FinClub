@@ -6,7 +6,6 @@ import {
   Megaphone,
   MessageSquare,
   ShieldCheck,
-  Ticket,
   Users,
 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
@@ -16,7 +15,6 @@ export function OverviewTab({ onJump }: { onJump: (tab: AdminTabId) => void }) {
   const {
     members,
     events,
-    registrations,
     attendance,
     quizzes,
     posts,
@@ -30,7 +28,6 @@ export function OverviewTab({ onJump }: { onJump: (tab: AdminTabId) => void }) {
   const stats: { label: string; value: number; icon: React.ElementType; tab: AdminTabId }[] = [
     { label: "Members", value: members.length, icon: Users, tab: "members" },
     { label: "Events", value: events.length, icon: Calendar, tab: "events" },
-    { label: "Event Registrations", value: registrations.length, icon: Ticket, tab: "events" },
     { label: "Attendance Sessions", value: attendance.length, icon: ClipboardCheck, tab: "attendance" },
     { label: "Quizzes", value: quizzes.length, icon: Brain, tab: "quiz" },
     { label: "Discussions", value: posts.length, icon: MessageSquare, tab: "overview" },

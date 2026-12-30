@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured, generateQrDataUrl } from "./supabase";
+import { computeEventStatus, validateEventForm } from "./eventStatus";
 import type {
   AnnouncementRecord,
   AttendanceRecord,
@@ -237,6 +238,60 @@ export async function signOutUser(): Promise<void> {
   localStorage.removeItem(SESSION_KEY);
 }
 
+async function assertAdminAccess(): Promise<void> {
+  const profile = await getCurrentProfile();
+  if (!profile) {
+    throw new Error("Authentication required. Please sign in as an admin.");
+  }
+  if (profile.role !== "ADMIN") {
+    throw new Error("Admin permission required to manage events.");
+  }
+}
+
+function normalizeEventPayload(
+  data: Partial<EventRecord>,
+  requireAllFields: boolean
+): Partial<EventRecord> {
+  const startTime = (data.start_time ?? data.event_time ?? "").trim();
+  const endTime = (data.end_time ?? "").trim();
+
+  if (requireAllFields) {
+    const errors = validateEventForm({
+      banner_url: data.banner_url ?? "",
+      title: data.title ?? "",
+      type: data.type ?? "",
+      event_date: data.event_date ?? "",
+      start_time: startTime,
+      end_time: endTime,
+      location: data.location ?? "",
+    });
+    const firstError = Object.values(errors)[0];
+    if (firstError) throw new Error(firstError);
+  }
+
+  const next: Partial<EventRecord> = {
+    ...data,
+    title: data.title !== undefined ? data.title.trim() : undefined,
+    type: data.type !== undefined ? data.type.trim() : undefined,
+    location: data.location !== undefined ? data.location.trim() : undefined,
+    banner_url: data.banner_url !== undefined ? data.banner_url.trim() : undefined,
+    start_time: startTime || undefined,
+    end_time: endTime || undefined,
+    event_time: startTime || data.event_time || "",
+  };
+
+  if (next.event_date && (next.start_time || next.end_time || next.event_time)) {
+    next.status = computeEventStatus({
+      event_date: next.event_date,
+      start_time: next.start_time,
+      end_time: next.end_time,
+      event_time: next.event_time,
+    });
+  }
+
+  return next;
+}
+
 // ── CRUD EXPORTS ─────────────────────────────────────────────────────
 export const api = {
   // Profiles (Access Control)
@@ -250,13 +305,29 @@ export const api = {
     insertRow<MemberRecord>("members", data),
   deleteMember: (id: string) => deleteRow("members", id),
 
-  // Events
+  // Events (Admin-only mutations; schedule-derived status in Asia/Kolkata)
   listEvents: () => listTable<EventRecord>("events", "created_at", false),
-  createEvent: (data: Omit<EventRecord, "id" | "created_at">) =>
-    insertRow<EventRecord>("events", data),
-  updateEvent: (id: string, data: Partial<EventRecord>) =>
-    updateRow<EventRecord>("events", id, data),
-  deleteEvent: (id: string) => deleteRow("events", id),
+  createEvent: async (data: Omit<EventRecord, "id" | "created_at">) => {
+    await assertAdminAccess();
+    const payload = normalizeEventPayload(data, true) as Omit<EventRecord, "id" | "created_at">;
+    return insertRow<EventRecord>("events", payload);
+  },
+  updateEvent: async (id: string, data: Partial<EventRecord>) => {
+    await assertAdminAccess();
+    const hasFullSchedule =
+      data.title !== undefined &&
+      data.type !== undefined &&
+      data.event_date !== undefined &&
+      data.location !== undefined &&
+      (data.start_time !== undefined || data.event_time !== undefined) &&
+      data.end_time !== undefined;
+    const payload = normalizeEventPayload(data, hasFullSchedule);
+    return updateRow<EventRecord>("events", id, payload);
+  },
+  deleteEvent: async (id: string) => {
+    await assertAdminAccess();
+    return deleteRow("events", id);
+  },
 
   // Event Registrations
   listRegistrations: async (eventId?: string): Promise<EventRegistration[]> => {

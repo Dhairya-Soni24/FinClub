@@ -62,7 +62,7 @@ create table if not exists public.members (
   created_at timestamptz not null default now()
 );
 
--- ── 3. EVENTS (with dynamic JSONB form_fields) ───────────────────────
+-- ── 3. EVENTS (Schedule-driven status in Asia/Kolkata) ───────────────
 create table if not exists public.events (
   id uuid primary key default gen_random_uuid(),
   title text not null,
@@ -73,6 +73,8 @@ create table if not exists public.events (
     check (status in ('Upcoming', 'Live', 'Past')),
   event_date text not null default '',
   event_time text not null default '',
+  start_time text not null default '',
+  end_time text not null default '',
   location text not null default '',
   max_capacity integer not null default 100,
   tags text[] not null default '{}',
@@ -80,8 +82,29 @@ create table if not exists public.events (
   gallery_urls text[] not null default '{}',
   form_fields jsonb not null default '[]'::jsonb,
   is_published boolean not null default true,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  constraint events_end_after_start check (
+    start_time = '' or end_time = '' or end_time > start_time
+  )
 );
+
+-- Safe idempotent migration for existing databases created before start_time/end_time
+alter table public.events
+  add column if not exists start_time text not null default '';
+alter table public.events
+  add column if not exists end_time text not null default '';
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint where conname = 'events_end_after_start'
+  ) then
+    alter table public.events
+      add constraint events_end_after_start check (
+        start_time = '' or end_time = '' or end_time > start_time
+      );
+  end if;
+end $$;
 
 -- ── 4. EVENT REGISTRATIONS ───────────────────────────────────────────
 create table if not exists public.event_registrations (

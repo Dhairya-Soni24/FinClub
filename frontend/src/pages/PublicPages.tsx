@@ -2,10 +2,8 @@ import React, { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Brain,
-  Calendar,
   ExternalLink,
   Heart,
-  MapPin,
   Megaphone,
   MessageSquare,
   Newspaper,
@@ -13,18 +11,14 @@ import {
   Play,
   RefreshCw,
   Search,
-  Ticket,
   Trash2,
   Trophy,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { useToast } from "../context/ToastContext";
-import { EmptyState, Modal } from "../components/ui";
-import { DynamicFormRenderer } from "../components/DynamicFormRenderer";
+import { EmptyState } from "../components/ui";
 import { AttendanceTab, MembersTab } from "./admin/ContentTabs";
 import type {
-  EventRecord,
-  EventRegistration,
   MarketNewsCategory,
   QuizRecord,
 } from "../types/cms";
@@ -241,188 +235,8 @@ export function AttendancePage() {
   );
 }
 
-// ── EVENTS PAGE ──────────────────────────────────────────────────────
-export function EventsPage() {
-  const { events, registerForEvent } = useApp();
-  const { notify } = useToast();
-  const [statusFilter, setStatusFilter] = useState<"ALL" | "Upcoming" | "Live" | "Past">("ALL");
-  const [activeEvent, setActiveEvent] = useState<EventRecord | null>(null);
-  const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
-  const [fallbackName, setFallbackName] = useState("");
-  const [fallbackEmail, setFallbackEmail] = useState("");
-  const [fallbackPhone, setFallbackPhone] = useState("");
-  const [ticket, setTicket] = useState<EventRegistration | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-
-  const visible = events
-    .filter((e) => e.is_published)
-    .filter((e) => (statusFilter === "ALL" ? true : e.status === statusFilter));
-
-  const openRegistration = (ev: EventRecord) => {
-    setActiveEvent(ev);
-    setAnswers({});
-    setFallbackName("");
-    setFallbackEmail("");
-    setFallbackPhone("");
-    setTicket(null);
-  };
-
-  const handleRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!activeEvent) return;
-    setSubmitting(true);
-    try {
-      const findByTypeOrLabel = (types: string[], re: RegExp) => {
-        for (const f of activeEvent.form_fields) {
-          if (types.includes(f.type) || re.test(f.label)) {
-            const v = answers[f.id];
-            if (typeof v === "string" && v.trim()) return v.trim();
-          }
-        }
-        return "";
-      };
-
-      const extracted = {
-        name: fallbackName || findByTypeOrLabel([], /name/i) || "Guest",
-        email: fallbackEmail || findByTypeOrLabel(["email"], /email/i) || "",
-        phone: fallbackPhone || findByTypeOrLabel(["phone"], /phone|mobile/i) || "",
-      };
-
-      const created = await registerForEvent(activeEvent.id, answers, extracted);
-      setTicket(created);
-      notify("Registered! Your QR ticket is ready.");
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Registration failed.", "error");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-white">Events</h1>
-          <p className="text-sm text-slate-400">Browse events and register to get your QR ticket.</p>
-        </div>
-        <div className="flex gap-2">
-          {(["ALL", "Upcoming", "Live", "Past"] as const).map((st) => (
-            <button
-              key={st}
-              onClick={() => setStatusFilter(st)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                statusFilter === st
-                  ? "bg-[#D4AF37] text-[#0B1020]"
-                  : "border border-slate-700 text-slate-300 hover:bg-slate-800"
-              }`}
-            >
-              {st}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {visible.length === 0 ? (
-        <EmptyState
-          title="No events found"
-          description="Admins can add and publish events from Admin Panel → Manage Events."
-        />
-      ) : (
-        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {visible.map((ev) => (
-            <div key={ev.id} className="card-panel flex flex-col gap-3">
-              {ev.banner_url && (
-                <img src={ev.banner_url} alt={ev.title} className="h-44 w-full rounded-xl object-cover" />
-              )}
-              <div className="flex items-center justify-between">
-                <span className="rounded-full bg-[#D4AF37]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#F2D57E]">
-                  {ev.status}
-                </span>
-                <span className="text-xs text-slate-400">{ev.type}</span>
-              </div>
-              <h3 className="font-display text-lg font-semibold text-white">{ev.title}</h3>
-              <p className="text-xs text-slate-300">{ev.short_description}</p>
-              <div className="space-y-1 text-xs text-slate-400">
-                <div className="flex items-center gap-1.5">
-                  <Calendar className="h-3.5 w-3.5" /> {ev.event_date} {ev.event_time}
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <MapPin className="h-3.5 w-3.5" /> {ev.location}
-                </div>
-              </div>
-              <button onClick={() => openRegistration(ev)} className="btn-primary mt-auto w-full">
-                <Ticket className="h-4 w-4" /> Register Now
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <Modal
-        open={Boolean(activeEvent)}
-        title={ticket ? "Your Event Ticket" : `Register — ${activeEvent?.title || ""}`}
-        onClose={() => setActiveEvent(null)}
-      >
-        {ticket ? (
-          <div className="space-y-4 text-center">
-            <div className="text-sm text-emerald-400">
-              Registration confirmed! Save this QR ticket for check-in.
-            </div>
-            {ticket.qr_code_url && (
-              <img
-                src={ticket.qr_code_url}
-                alt="Ticket QR"
-                className="mx-auto h-48 w-48 rounded-xl border border-slate-700 bg-white p-2"
-              />
-            )}
-            <div className="rounded-xl border border-slate-800 bg-[#0d1428] p-3 text-xs text-slate-300">
-              <div>
-                <b>Ticket Code:</b>{" "}
-                <span className="font-mono text-[#F2D57E]">{ticket.ticket_code}</span>
-              </div>
-              <div className="mt-1">
-                <b>Attendee:</b> {ticket.attendee_name} ({ticket.attendee_email})
-              </div>
-            </div>
-            <button className="btn-primary" onClick={() => setActiveEvent(null)}>
-              Done
-            </button>
-          </div>
-        ) : (
-          <form onSubmit={handleRegister} className="space-y-4">
-            {activeEvent?.form_fields.length === 0 ? (
-              <div className="space-y-3">
-                <div>
-                  <label className="mb-1 block text-xs text-slate-300">Full Name *</label>
-                  <input className="input-base" required value={fallbackName} onChange={(e) => setFallbackName(e.target.value)} />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs text-slate-300">Email *</label>
-                  <input type="email" className="input-base" required value={fallbackEmail} onChange={(e) => setFallbackEmail(e.target.value)} />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs text-slate-300">Phone</label>
-                  <input className="input-base" value={fallbackPhone} onChange={(e) => setFallbackPhone(e.target.value)} />
-                </div>
-              </div>
-            ) : (
-              activeEvent && (
-                <DynamicFormRenderer
-                  fields={activeEvent.form_fields}
-                  values={answers}
-                  onChange={(k, val) => setAnswers((prev) => ({ ...prev, [k]: val }))}
-                />
-              )
-            )}
-            <button type="submit" disabled={submitting} className="btn-primary w-full">
-              {submitting ? "Generating Ticket…" : "Submit & Get QR Ticket"}
-            </button>
-          </form>
-        )}
-      </Modal>
-    </div>
-  );
-}
+// ── EVENTS PAGE (Dedicated modular component) ────────────────────────
+export { EventsPage } from "./EventsPage";
 
 // ── QUIZ PAGE ────────────────────────────────────────────────────────
 export function QuizPage() {
