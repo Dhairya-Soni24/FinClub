@@ -5,9 +5,9 @@ import {
   addEvent, getEvents, updateEvent, deleteEvent,
   addAnnouncement, getAnnouncements, deleteAnnouncement,
   addPost, getPosts, likePost, deletePost,
-  addQuiz, getQuizzes, deleteQuiz,
+  addQuiz, getQuizzes, updateQuiz, deleteQuiz,
   saveAttendance, getAllAttendance,
-} from "./firebase.js";
+} from "./supabase.js";
 
 const ADMIN_EMAIL = "nishtha.barot7@gmail.com";
 
@@ -41,17 +41,21 @@ function showApp(){ document.getElementById("auth-screen").style.display="none";
 window.doLogin=async()=>{
   const err=document.getElementById("auth-err"); err.textContent="";
   try{ await loginEmail(v("auth-email"),v("auth-pass")); }
-  catch(e){ err.textContent=friendlyError(e.code); }
+  catch(e){ err.textContent=friendlyError(e); }
 };
 window.doGoogle=async()=>{
   try{ await loginGoogle(); }
-  catch(e){ document.getElementById("auth-err").textContent=friendlyError(e.code); }
+  catch(e){ document.getElementById("auth-err").textContent=friendlyError(e); }
 };
 window.doLogout=async()=>{ await logout(); };
 
-function friendlyError(code){
-  const m={"auth/wrong-password":"Incorrect password.","auth/user-not-found":"No account with this email.","auth/invalid-credential":"Incorrect email or password.","auth/invalid-email":"Enter a valid email.","auth/too-many-requests":"Too many attempts. Try later."};
-  return m[code]||"Something went wrong.";
+function friendlyError(err){
+  const msg=typeof err==="string"?err:(err?.message||"");
+  if(/invalid login credentials/i.test(msg)) return "Incorrect email or password.";
+  if(/email not confirmed/i.test(msg)) return "Please verify your email first.";
+  if(/invalid.*email/i.test(msg)) return "Enter a valid email.";
+  if(/too many requests|rate limit/i.test(msg)) return "Too many attempts. Try later.";
+  return msg||"Something went wrong.";
 }
 
 async function loadAllData(){
@@ -103,11 +107,11 @@ window.addMemberClick=async()=>{
   if(status){ status.style.display="block"; status.style.background="var(--dark3)"; status.style.color="var(--muted)"; status.textContent="Creating login account…"; }
 
   try{
-    // Create Firebase Auth account via REST API (does not affect admin session)
+    // Create Supabase Auth account without replacing the admin session
     await createMemberAccount(email,pass);
     if(status) status.textContent="Account created! Saving details…";
 
-    // Save to Firestore
+    // Save to Supabase Postgres
     await addMember({ name, year:v("m-year")||"1st Year", role:v("m-role")||"Member", email });
     members=await getMembers();
     renderMembers(); renderStats();
@@ -349,9 +353,7 @@ window.saveEditQuiz=async()=>{
     questions.push({q:qtext,a:document.getElementById(`eq${i}-a`)?.value?.trim()||"",b:document.getElementById(`eq${i}-b`)?.value?.trim()||"",c:document.getElementById(`eq${i}-c`)?.value?.trim()||"",d:document.getElementById(`eq${i}-d`)?.value?.trim()||"",correct:document.getElementById(`eq${i}-correct`)?.value||"a"});
   }
   try{
-    const {db}=await import("./firebase.js");
-    const {doc,updateDoc}=await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
-    await updateDoc(doc(db,"quizzes",id),{title:v("edit-qz-title"),topic:v("edit-qz-topic"),questions});
+    await updateQuiz(id,{title:v("edit-qz-title"),topic:v("edit-qz-topic"),questions});
     quizzes=await getQuizzes(); renderQuizzes(); closeEditQuiz(); toast("Quiz updated!");
   }catch(e){ toast("Error updating quiz.",true); console.error(e); }
 };
