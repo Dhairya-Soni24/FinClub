@@ -94,7 +94,7 @@ export function HomePage() {
               Member Portal
             </div>
             <h1 className="mt-1 font-display text-3xl font-bold text-[#F2D57E]">
-              Welcome back ðŸ‘‹
+              Welcome back
             </h1>
             <p className="mt-1 text-sm text-slate-400">
               Your hub for events, discussions, quizzes, and everything finance.
@@ -145,9 +145,8 @@ export function HomePage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold text-white">{a.title}</span>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
-                        ANNOUNCEMENT_CAT_STYLE[a.category] || "bg-[#D4AF37]/15 text-[#F2D57E]"
-                      }`}
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${ANNOUNCEMENT_CAT_STYLE[a.category] || "bg-[#D4AF37]/15 text-[#F2D57E]"
+                        }`}
                     >
                       {a.category}
                     </span>
@@ -192,9 +191,8 @@ export function HomePage() {
                     <span className="font-medium text-slate-300">{n.source}</span>
                     <span>Â· {timeAgo(n.published_at)}</span>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
-                        NEWS_CAT_STYLE[n.category] || "bg-[#D4AF37]/15 text-[#F2D57E]"
-                      }`}
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${NEWS_CAT_STYLE[n.category] || "bg-[#D4AF37]/15 text-[#F2D57E]"
+                        }`}
                     >
                       {n.category}
                     </span>
@@ -558,21 +556,19 @@ export function NewsPage() {
         <div className="inline-flex rounded-xl border border-[#25304D] bg-[#0e1424] p-1">
           <button
             onClick={() => setTab("market")}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-              activeTab === "market"
-                ? "bg-[#D4AF37] text-[#0B1020]"
-                : "text-slate-300 hover:text-white"
-            }`}
+            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${activeTab === "market"
+              ? "bg-[#D4AF37] text-[#0B1020]"
+              : "text-slate-300 hover:text-white"
+              }`}
           >
             Market News
           </button>
           <button
             onClick={() => setTab("club")}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-              activeTab === "club"
-                ? "bg-[#D4AF37] text-[#0B1020]"
-                : "text-slate-300 hover:text-white"
-            }`}
+            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${activeTab === "club"
+              ? "bg-[#D4AF37] text-[#0B1020]"
+              : "text-slate-300 hover:text-white"
+              }`}
           >
             Club Updates
           </button>
@@ -606,11 +602,10 @@ export function NewsPage() {
                 <button
                   key={cat}
                   onClick={() => setCategory(cat)}
-                  className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-                    category === cat
-                      ? "bg-[#D4AF37] text-[#0B1020]"
-                      : "border border-slate-700 text-slate-300 hover:border-[#D4AF37]/60 hover:text-white"
-                  }`}
+                  className={`rounded-full px-3 py-1 text-xs font-medium transition ${category === cat
+                    ? "bg-[#D4AF37] text-[#0B1020]"
+                    : "border border-slate-700 text-slate-300 hover:border-[#D4AF37]/60 hover:text-white"
+                    }`}
                 >
                   {cat}
                 </button>
@@ -635,9 +630,8 @@ export function NewsPage() {
                 return (
                   <article
                     key={n.id}
-                    className={`card-panel flex flex-col gap-4 transition hover:border-[#D4AF37]/50 sm:flex-row ${
-                      n.pinned ? "border-[#D4AF37]/60" : ""
-                    }`}
+                    className={`card-panel flex flex-col gap-4 transition hover:border-[#D4AF37]/50 sm:flex-row ${n.pinned ? "border-[#D4AF37]/60" : ""
+                      }`}
                   >
                     {thumb && (
                       <img
@@ -660,9 +654,8 @@ export function NewsPage() {
                         <span className="font-semibold text-slate-200">{n.source}</span>
                         <span>Â· {timeAgo(n.published_at)}</span>
                         <span
-                          className={`rounded-full px-2 py-0.5 font-medium ${
-                            NEWS_CAT_STYLE[n.category] || "bg-[#D4AF37]/15 text-[#F2D57E]"
-                          }`}
+                          className={`rounded-full px-2 py-0.5 font-medium ${NEWS_CAT_STYLE[n.category] || "bg-[#D4AF37]/15 text-[#F2D57E]"
+                            }`}
                         >
                           {n.category}
                         </span>
@@ -777,9 +770,8 @@ export function NewsPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="font-display text-lg font-semibold text-white">{a.title}</h3>
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
-                          ANNOUNCEMENT_CAT_STYLE[a.category] || "bg-[#D4AF37]/15 text-[#F2D57E]"
-                        }`}
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${ANNOUNCEMENT_CAT_STYLE[a.category] || "bg-[#D4AF37]/15 text-[#F2D57E]"
+                          }`}
                       >
                         {a.category}
                       </span>
