@@ -14,6 +14,7 @@ const RETENTION_DAYS = 30;
 const FETCH_TIMEOUT_MS = 12_000;
 
 export const FEEDS = [
+  // Direct publisher RSS feeds (6)
   {
     source: "Economic Times",
     category: "Markets",
@@ -42,7 +43,33 @@ export const FEEDS = [
   {
     source: "Yahoo Finance",
     category: "Global",
-    url: "https://finance.yahoo.com/news/rssindex",
+    url: "https://feeds.finance.yahoo.com/rss/2.0/headline?s=%5EGSPC&region=US&lang=en-US",
+  },
+
+  // Google News RSS topic feeds (4) — free keyword feeds, zero API key needed
+  {
+    source: "Google News · India Markets",
+    category: "India",
+    isGoogleNews: true,
+    url: "https://news.google.com/rss/search?q=Sensex+OR+Nifty+50+OR+%22India+economy%22+when:2d&hl=en-IN&gl=IN&ceid=IN:en",
+  },
+  {
+    source: "Google News · Macro",
+    category: "Macro",
+    isGoogleNews: true,
+    url: "https://news.google.com/rss/search?q=%22RBI+repo+rate%22+OR+%22India+inflation%22+OR+%22Federal+Reserve%22+when:3d&hl=en-IN&gl=IN&ceid=IN:en",
+  },
+  {
+    source: "Google News · Startups",
+    category: "Startups",
+    isGoogleNews: true,
+    url: "https://news.google.com/rss/search?q=%22India+startup%22+funding+OR+%22India+IPO%22+when:3d&hl=en-IN&gl=IN&ceid=IN:en",
+  },
+  {
+    source: "Google News · Crypto",
+    category: "Crypto",
+    isGoogleNews: true,
+    url: "https://news.google.com/rss/search?q=Bitcoin+OR+%22crypto+regulation+India%22+OR+Ethereum+when:3d&hl=en-IN&gl=IN&ceid=IN:en",
   },
 ];
 
@@ -140,7 +167,7 @@ function toIsoDate(raw = "") {
   return Number.isNaN(parsed) ? new Date().toISOString() : new Date(parsed).toISOString();
 }
 
-export function parseFeedXml(xml, { source, category }, limit = MAX_PER_FEED) {
+export function parseFeedXml(xml, { source, category, isGoogleNews = false }, limit = MAX_PER_FEED) {
   const rssBlocks = [...xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi)].map((m) => m[1]);
   const atomBlocks = rssBlocks.length
     ? []
@@ -151,15 +178,36 @@ export function parseFeedXml(xml, { source, category }, limit = MAX_PER_FEED) {
 
   for (const block of blocks) {
     if (items.length >= limit) break;
-    const title = cleanText(extractTag(block, "title"), 240);
+    let title = cleanText(extractTag(block, "title"), 240);
     const link = safeHttpUrl(rssBlocks.length ? extractTag(block, "link") : extractAtomLink(block));
     if (!title || !link) continue;
+
+    // For Google News RSS, extract the real publisher from <source> and remove
+    // the duplicate " - Publisher" suffix from the headline.
+    let itemSource = source;
+    if (isGoogleNews) {
+      const publisher = cleanText(extractTag(block, "source"), 80);
+      if (publisher) {
+        itemSource = publisher;
+        const suffix = ` - ${publisher}`;
+        if (title.endsWith(suffix)) {
+          title = title.slice(0, -suffix.length).trim();
+        }
+      }
+    }
 
     const rawSummary =
       extractTag(block, "description") ||
       extractTag(block, "summary") ||
       extractTag(block, "content") ||
       "";
+    let summary = cleanText(rawSummary, 320);
+
+    // Google News descriptions only repeat the headline + publisher link
+    if (isGoogleNews && summary.toLowerCase().startsWith(title.slice(0, 40).toLowerCase())) {
+      summary = "";
+    }
+
     const rawDate =
       extractTag(block, "pubDate") ||
       extractTag(block, "published") ||
@@ -169,9 +217,9 @@ export function parseFeedXml(xml, { source, category }, limit = MAX_PER_FEED) {
 
     items.push({
       title,
-      summary: cleanText(rawSummary, 320),
+      summary,
       url: link,
-      source,
+      source: itemSource,
       category,
       image_url: extractImageUrl(block),
       published_at: toIsoDate(rawDate),

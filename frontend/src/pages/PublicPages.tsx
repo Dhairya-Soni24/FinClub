@@ -125,7 +125,7 @@ export function HomePage() {
             Latest Announcements
           </div>
           <Link to="/news?tab=club" className="text-xs text-[#F2D57E] hover:underline">
-            View all â†’
+            View all 
           </Link>
         </div>
         {pubAnnouncements.length === 0 ? (
@@ -167,12 +167,12 @@ export function HomePage() {
             Top Market News
           </div>
           <Link to="/news?tab=market" className="text-xs text-[#F2D57E] hover:underline">
-            Explore feed â†’
+            Explore feed 
           </Link>
         </div>
         {marketNews.length === 0 ? (
           <div className="card-panel text-xs text-slate-400">
-            No market headlines yet. Sync RSS feeds or curate links in Admin Panel â†’ Manage News.
+            No market headlines yet. Sync RSS feeds or curate links in Admin Panel Manage News.
           </div>
         ) : (
           <div className="space-y-3">
@@ -333,7 +333,7 @@ export function QuizPage() {
       {visible.length === 0 ? (
         <EmptyState
           title="No quizzes yet"
-          description="Admins can create quizzes from Admin Panel â†’ Manage Quizzes."
+          description="Admins can create quizzes from Admin Panel Manage Quizzes."
         />
       ) : (
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -619,7 +619,7 @@ export function NewsPage() {
               description={
                 marketNews.length
                   ? "Try clearing your search or choosing another category."
-                  : "Headlines sync automatically from finance RSS feeds, or admins can add links in Admin Panel â†’ Manage News."
+                  : "Headlines sync automatically from finance RSS feeds, or admins can add links in Admin Panel Manage News."
               }
             />
           ) : (
@@ -757,7 +757,7 @@ export function NewsPage() {
           {visibleAnnouncements.length === 0 ? (
             <EmptyState
               title="No announcements yet"
-              description="Admins can publish updates from Admin Panel â†’ Manage News."
+              description="Admins can publish updates from Admin Panel Manage News."
             />
           ) : (
             <div className="space-y-3">
